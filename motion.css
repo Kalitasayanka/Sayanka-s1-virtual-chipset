@@ -12,6 +12,10 @@ h1,
 body:not(.quiet) :is(.macro:not(.shown) > div:last-child, .facts article:not(.shown), .picker:not(.shown) h2, .picker:not(.shown) .switch, .picker:not(.shown) .details > div:last-child, #compare:not(.shown) caption, #compare:not(.shown) tr, #compare:not(.shown) p, footer:not(.shown) h2, footer:not(.shown) p, footer:not(.shown) .links, footer:not(.shown) .endmark, .gallery:not(.shown) .galleryTitle, .gallery:not(.shown) .caption, .gallery:not(.shown) .frame, .gallery:not(.shown) .rail, .intro-panel:not(.shown) > *, .heat-panel:not(.shown) > *) {
   opacity: 0;
 }
+.brand-flying .home span {
+  opacity: 0;
+  transition: none;
+}
 .brand-flight {
   position: fixed;
   left: 0;

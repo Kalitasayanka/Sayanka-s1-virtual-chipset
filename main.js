@@ -634,12 +634,10 @@ function render(now) {
     !document.body.classList.contains("loading") &&
     !scroll.isScrolling &&
     !pager.busy;
-  if (active !== 3 && document.body.classList.contains("at-end")) {
-    document.body.classList.remove("at-end");
-  }
-  if (redraw || settled !== wasSettled) {
+  const leavingEnd = active !== 3 && document.body.classList.contains("at-end");
+  if (redraw || settled !== wasSettled || leavingEnd) {
     wasSettled = settled;
-    sequence(t, settled);
+    sequence(t, settled, active === 3);
   }
   const smoothStep = reduced ? 1 : 1 - Math.exp(-dt * 8.3);
   if (modal.open) {

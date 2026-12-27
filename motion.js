@@ -140,12 +140,15 @@ export function createSequences() {
   const el = (s) => document.querySelector(s);
   let flightNode = null;
   let flightAnim = null;
+  let flightDir = 0;
 
   function clearFlight() {
     flightAnim?.cancel();
     flightAnim = null;
     flightNode?.remove();
     flightNode = null;
+    flightDir = 0;
+    document.body.classList.remove("brand-flying");
     const target = el(".footer-brand");
     if (target) target.style.visibility = "";
   }
@@ -153,12 +156,16 @@ export function createSequences() {
   function flyNavBrand(target) {
     const home = el(".home span");
     if (!home || !target || quiet()) return;
-    const fromRect = home.getBoundingClientRect();
+    const fromRect =
+      flightNode && flightDir === -1
+        ? flightNode.getBoundingClientRect()
+        : home.getBoundingClientRect();
     const toRect = target.getBoundingClientRect();
     if (!fromRect.width || !toRect.width) return;
 
     clearFlight();
-    document.body.classList.add("at-end");
+    flightDir = 1;
+    document.body.classList.add("at-end", "brand-flying");
     target.style.visibility = "hidden";
 
     const toStyle = getComputedStyle(target);
@@ -199,10 +206,92 @@ export function createSequences() {
     );
     flightAnim.onfinish = () => {
       target.style.visibility = "";
+      document.body.classList.remove("brand-flying");
       ghost.remove();
       if (flightNode === ghost) {
         flightNode = null;
         flightAnim = null;
+        flightDir = 0;
+      }
+    };
+  }
+
+  function flyNavBack() {
+    const home = el(".home span");
+    const target = el(".footer-brand");
+    document.body.classList.remove("at-end");
+    if (!home || !target || quiet()) {
+      clearFlight();
+      return;
+    }
+
+    const fromRect =
+      flightNode && flightDir === 1
+        ? flightNode.getBoundingClientRect()
+        : target.getBoundingClientRect();
+    const toRect = home.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    if (
+      !fromRect.width ||
+      !toRect.width ||
+      fromRect.bottom < 0 ||
+      fromRect.top > vh
+    ) {
+      clearFlight();
+      return;
+    }
+
+    clearFlight();
+    flightDir = -1;
+    document.body.classList.add("brand-flying");
+    target.style.visibility = "hidden";
+
+    const toStyle = getComputedStyle(home);
+    const ghost = document.createElement("span");
+    ghost.className = "brand-flight";
+    ghost.textContent = target.textContent;
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.style.left = toRect.left + "px";
+    ghost.style.top = toRect.top + "px";
+    ghost.style.height = toRect.height + "px";
+    ghost.style.display = "flex";
+    ghost.style.alignItems = "center";
+    ghost.style.fontSize = toStyle.fontSize;
+    ghost.style.letterSpacing = toStyle.letterSpacing;
+    ghost.style.fontWeight = toStyle.fontWeight;
+    document.body.append(ghost);
+    flightNode = ghost;
+
+    const scale = fromRect.width / toRect.width;
+    const dx = fromRect.left - toRect.left;
+    const dy =
+      fromRect.top + fromRect.height * 0.5 - (toRect.top + toRect.height * 0.5);
+
+    flightAnim = ghost.animate(
+      [
+        {
+          transform: `translate3d(${dx}px,${dy}px,0) scale(${scale})`,
+          fontWeight: "620",
+        },
+        {
+          transform: "translate3d(0,0,0) scale(1)",
+          fontWeight: toStyle.fontWeight,
+        },
+      ],
+      {
+        duration: 740,
+        easing: "cubic-bezier(.22,.72,.2,1)",
+        fill: "forwards",
+      },
+    );
+    flightAnim.onfinish = () => {
+      document.body.classList.remove("brand-flying");
+      target.style.visibility = "";
+      ghost.remove();
+      if (flightNode === ghost) {
+        flightNode = null;
+        flightAnim = null;
+        flightDir = 0;
       }
     };
   }
@@ -271,7 +360,7 @@ export function createSequences() {
           fired.delete(section);
           section.classList.remove("shown");
           if (section.matches("footer")) {
-            clearFlight();
+            if (flightDir !== -1) clearFlight();
             document.body.classList.remove("at-end");
           }
         }
@@ -281,9 +370,9 @@ export function createSequences() {
   );
   sections.forEach((node) => observer.observe(node));
 
-  function update(t, settled = false) {
-    if (flightNode && !document.body.classList.contains("at-end")) {
-      clearFlight();
+  function update(t, settled = false, atFooter = true) {
+    if (!atFooter && document.body.classList.contains("at-end")) {
+      flyNavBack();
     }
     scene("inside", t > 0.61 && t <= 2.24, t < 0.22 || t > 2.65, () => {
       words(el(".first h2"), 0, true);
