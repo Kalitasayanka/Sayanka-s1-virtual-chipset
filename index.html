@@ -3,20 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#07090e" />
+    <meta name="theme-color" content="#38452e" />
     <meta
       name="description"
       content="Explore Sayanka S1, a fictional AI graphics chipset designed by Sayanka Kalita. Rotate the 3D processor and compare the S1 family."
     />
     <title>Sayanka Chipset — S1 by Sayanka Kalita</title>
     <link rel="icon" href="/mark.svg" />
-    <link rel="preload" href="/board.png" as="image" fetchpriority="high" />
+    <link rel="preload" href="/desk.webp" as="image" fetchpriority="high" />
     <link rel="stylesheet" href="/style.css" />
   </head>
-  <body>
+  <body class="loading">
+    <div class="curtain" aria-hidden="true">
+      <div class="draft">
+        <i></i><i></i><i></i><i></i>
+        <div></div>
+      </div>
+    </div>
     <header>
       <a class="home" href="#intro" aria-label="Sayanka home"
-        ><img src="/mark.svg" alt="" /><span>Sayanka</span></a
+        ><span>Sayanka</span></a
       >
       <nav aria-label="Main">
         <a href="#intro" aria-current="location">Intro</a
@@ -26,118 +32,184 @@
       <button class="menu" aria-expanded="false">Menu</button>
     </header>
     <button class="side" data-view aria-label="Explore S1 3D model">
-      <svg
-        width="19"
-        height="19"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.7"
-        stroke-linejoin="round"
-      >
-        <path
-          d="M12 2 22 7.5v9L12 22 2 16.5v-9zM2 7.5l10 5.6 10-5.6M12 13v9"
-        /></svg
-      ><span>S1 3D Model</span>
+      Sayanka S1 Model
     </button>
     <main>
       <section id="intro" class="story">
         <div class="stage">
+          <div class="ambience"></div>
           <div class="photo" aria-hidden="true">
-            <div class="board">
-              <img src="/board.png" alt="" />
-              <div class="glints"></div>
-            </div>
+            <img src="/desk.webp" fetchpriority="high" alt="" />
           </div>
           <div class="hero">
             <div class="headline">
-              <p>Built for AI. Made for graphics.</p>
+              <p>Made for AI. Built for graphics.</p>
               <h1>Sayanka</h1>
             </div>
             <aside>
-              <p>Designed by<br />Sayanka Kalita</p>
+              <p>
+                Sayanka S1,<br />
+                the first chipset<br />
+                designed by<br />
+                Sayanka Kalita.
+              </p>
               <div>
-                <svg
-                  width="34"
-                  height="34"
-                  viewBox="0 0 32 32"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.4"
-                >
-                  <rect x="5" y="5" height="22" width="22" rx="2" />
-                  <path
-                    d="M10 1v6m6-6v6m6-6v6m8 3h-5m5 6h-5m5 6h-5M10 25v6m6-6v6m6-6v6M1 10h6m-6 6h6m-6 6h6"
-                  />
-                  <rect x="11" y="11" width="10" height="10" />
-                </svg>
-                <span>Sayanka S1<br />First-generation<br />AI chipset</span>
+                Billions of transistors.<br />One very small<br />piece of
+                silicon.
               </div>
             </aside>
             <p class="lead">
-              One chip for real-time graphics, on‑device AI, and the worlds you
-              build with both.
+              From real-time graphics to on-device AI, the Sayanka S1 puts both
+              on a single chip.
             </p>
             <button class="scroll" aria-label="Scroll to continue">
               <i></i> Scroll to continue
             </button>
             <button class="play" aria-label="Play S1 launch film">
-              <img src="/graphics.png" alt="" /><span>Play</span>
+              <img src="/bench.webp" alt="" /><strong>Sayanka</strong
+              ><span>Play</span>
             </button>
           </div>
+          <div class="contact"></div>
+          <div class="hand-scene">
+            <div class="hand-title">
+              <h2>Powered by AI<sup>*</sup></h2>
+              <p>Sayanka S1</p>
+            </div>
+            <img class="hand" src="/hand.webp" alt="" />
+            <p class="hint">Move over the hand</p>
+            <p class="joke">We asked for a hand.<br />We got one finger.</p>
+            <span class="footnote">* Artificial<br />intelligence</span>
+            <div class="aura"></div>
+            <button
+              class="touch"
+              aria-label="Light up the chip"
+              aria-pressed="false"
+            ></button>
+          </div>
+          <div class="register"><div></div></div>
           <div id="scene" aria-hidden="true"></div>
           <div class="chapter first">
-            <h2>Inside<br />the S1</h2>
+            <h2>Inside<br />the S1.</h2>
             <p>
               Graphics and neural cores share one pool of memory. Your scene
-              stays in place while the work switches hands.
+              stays in place as the work switches hands.
             </p>
           </div>
           <div class="chapter second">
-            <h2>Layer by<br />layer</h2>
+            <h2>Layer<br />by layer.</h2>
             <div>
               <p>
-                Under the metal lid, a silicon die sits on a bed of copper
-                traces. Thousands of tiny contacts carry power and data to the
-                board.
+                A metal lid, a silicon die, fine copper traces and a grid of
+                gold contacts. All in the space of a postage stamp.
               </p>
               <button data-view class="line">Explore in 3D</button>
             </div>
           </div>
-        </div>
-      </section>
-      <section id="features" class="gallery">
-        <div class="stage">
-          <div class="galleryTitle">
-            <h2>In the frame</h2>
-            <p>Three ways to put the S1 to work.</p>
+          <div class="gallery" aria-label="S1 applications">
+            <div class="galleryTitle">
+              <h2>One chip,</h2>
+              <p>many worlds.</p>
+            </div>
+            <div class="rail"></div>
+            <div class="window"><div class="reel"></div></div>
+            <div class="frame"></div>
+            <p class="caption"></p>
+            <button class="next scroll"><i></i> Scroll to continue</button>
           </div>
-          <div class="strip" role="group" aria-label="Explore applications">
-            <button aria-pressed="true"><span>Gaming</span></button>
-            <button aria-pressed="false"><span>Local AI</span></button>
-            <button aria-pressed="false"><span>3D rendering</span></button>
+          <div class="bench">
+            <div class="workshop"></div>
+            <div class="infrared">
+              <div class="workshop"></div>
+              <div class="heat"></div>
+            </div>
+            <div class="panel">
+              <div class="slide intro-panel">
+                <span class="symbol"
+                  ><svg viewBox="0 0 32 32">
+                    <rect x="6" y="6" width="20" height="20" rx="2" />
+                    <path
+                      d="M2 11h4M2 16h4M2 21h4M26 11h4M26 16h4M26 21h4M11 2v4M16 2v4M21 2v4M11 26v4M16 26v4M21 26v4"
+                    />
+                    <rect x="11" y="11" width="10" height="10" /></svg
+                ></span>
+                <h3>Meet the reference card</h3>
+                <p>
+                  We gave the S1 a home on a full-size graphics card. Two fans,
+                  a copper heat spreader and enough room for 16 GB of memory.
+                </p>
+                <h2>From silicon <br />to screen</h2>
+              </div>
+              <div class="slide heat-panel">
+                <span class="symbol"
+                  ><svg viewBox="0 0 32 32">
+                    <path d="M13 18V7a3 3 0 0 1 6 0v11a6 6 0 1 1-6 0Z" />
+                    <circle cx="16" cy="23" r="2" />
+                    <path d="M16 21V10" /></svg
+                ></span>
+                <h3>Under load</h3>
+                <p>
+                  Both fans push air through the cooling fins. Move the slider
+                  to see where the card heats up as the workload grows.
+                </p>
+                <h2>Thermal <br />control</h2>
+              </div>
+              <div class="pips"><i></i><i></i></div>
+            </div>
+            <div class="gauge">
+              <div class="ticks">
+                <span>Render</span><span>Gaming</span><span>Idle</span>
+              </div>
+              <input
+                type="range"
+                aria-label="GPU load"
+                id="load"
+                min="0"
+                max="100"
+                value="65"
+              />
+            </div>
+            <div class="readout">
+              Simulated thermal view<br />GPU load
+              <output for="load">65%</output>
+            </div>
           </div>
-          <p class="caption">
-            Ray tracing follows city lights across wet asphalt, right down to
-            the reflection in a puddle.
-          </p>
         </div>
+        <div id="features"></div>
       </section>
-      <section class="cool">
-        <div class="heat">
-          <img src="/graphics.png" alt="Sayanka S1 dual fan graphics card" />
-          <div class="map"></div>
-        </div>
-        <div class="cooltext">
-          <h2>Under <br />load</h2>
+      <section class="macro">
+        <div class="lens"></div>
+        <div>
+          <p>A closer look</p>
+          <h2>Follow the<br />copper traces.</h2>
           <p>
-            Two fans pull air through the fins above the S1. Move the slider to
-            see where heat collects as the workload grows.
+            Each fine line is a path for data or power. Move the lens across the
+            board to inspect the connections.
           </p>
-          <label for="load">GPU load <output for="load">65%</output></label>
-          <input id="load" type="range" min="0" max="100" value="65" />
-          <small>Simulated thermal view</small>
         </div>
+      </section>
+      <section class="facts">
+        <article>
+          <h2>Shared<br />memory</h2>
+          <p>The S1 keeps models and textures in the same 16 GB of memory.</p>
+          <strong>16</strong>
+        </article>
+        <article>
+          <h2>Graphics<br />cores</h2>
+          <div class="cells"></div>
+          <p>
+            4,096 cores split the work of shading a scene into thousands of
+            smaller tasks.
+          </p>
+        </article>
+        <article>
+          <h2>Neural<br />cores</h2>
+          <div class="orbit"><span>128</span></div>
+          <p>
+            Dedicated neural cores help clean up noisy reflections before the
+            next frame appears.
+          </p>
+        </article>
       </section>
       <section id="product">
         <div class="picker">
@@ -152,9 +224,7 @@
               <h3>Sayanka S1</h3>
               <p></p>
             </div>
-            <div class="device">
-              <img src="/graphics.png" alt="S1 reference card" />
-            </div>
+            <div class="device"></div>
             <ul></ul>
           </div>
           <a href="#compare" class="line">Compare all models</a>
@@ -189,7 +259,8 @@
         </p>
       </div>
       <div class="links">
-        <button id="copy">Copy URL</button><a href="#intro">Back to top</a>
+        <button id="motion">Reduce motion</button
+        ><button id="copy">Copy URL</button><a href="#intro">Back to top</a>
       </div>
       <div class="endmark" aria-hidden="true">Sayanka</div>
     </footer>
@@ -226,5 +297,21 @@
       </div>
     </dialog>
     <script type="module" src="/main.js"></script>
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <filter id="thermal" color-interpolation-filters="sRGB">
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues=".07 .12 .20 .33 .5 .75 .97 1 1" />
+          <feFuncG
+            type="table"
+            tableValues=".045 .06 .06 .04 .035 .04 .14 .42 .85"
+          />
+          <feFuncB
+            type="table"
+            tableValues=".10 .23 .38 .5 .50 .36 .22 .07 .12"
+          />
+        </feComponentTransfer>
+      </filter>
+    </svg>
   </body>
 </html>

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-export function createChip(host) {
+export function createChip(host, onTexture) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!context) return cssChip(host);
@@ -17,21 +17,21 @@ export function createChip(host) {
     chip = new T.Group();
   const camera = new T.PerspectiveCamera(35, 1, 0.1, 30);
   camera.position.z = 7;
-  scene.add(chip, new T.HemisphereLight(0xe1edff, 0x36508c, 1.35));
+  scene.add(chip, new T.HemisphereLight(0xfff5e5, 0x927054, 1.05));
   function light(color, intensity, x, y, z) {
     const source = new T.DirectionalLight(color, intensity);
     source.position.set(x, y, z);
     scene.add(source);
   }
-  light(0xf9fbff, 2.2, -4, 5, 4);
-  light(0x448fff, 4, 3, -2, 0);
-  light(0xffffff, 1.8, 1, 2, -4);
+  light(0xffeedc, 2.7, 5, 3, 4);
+  light(0xffbb78, 3, -3, -1, 0);
+  light(0xffe6b7, 2.6, 1, 2, -4);
   const metal = (color, shine = 54, specular = 0x939bad) =>
     new T.MeshPhongMaterial({ color, shininess: shine, specular });
-  const silver = metal(0x97a1b4),
+  const silver = metal(0xb7b5b2),
     black = metal(0x101520),
     copper = metal(0xd68b43),
-    blue = new T.MeshBasicMaterial({ color: 0x236dff });
+    blue = new T.MeshBasicMaterial({ color: 0xca8742 });
   function layer() {
     const group = new T.Group();
     chip.add(group);
@@ -50,14 +50,14 @@ export function createChip(host) {
   slab(top, 2, 2, 0.105, 0.075, silver);
   slab(top, 1.983, 1.983, 0.023, 0.126, black);
   // Project the photographed top face onto the lid, matching the four corners.
-  const texture = new T.Texture(document.querySelector(".board img"));
+  const texture = new T.TextureLoader().load(
+    "/board.webp",
+    onTexture,
+    undefined,
+    onTexture,
+  );
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  if (texture.image.complete) texture.needsUpdate = true;
-  else
-    texture.image.addEventListener("load", () => (texture.needsUpdate = true), {
-      once: true,
-    });
   const face = new T.PlaneGeometry(1.97, 1.97);
   const uv = face.attributes.uv;
   [
@@ -70,19 +70,26 @@ export function createChip(host) {
     face,
     new T.MeshPhongMaterial({
       map: texture,
-      specular: 0x32333a,
+      specular: 0x46484c,
       shininess: 16,
       emissiveMap: texture,
-      emissive: 0x434343,
+      emissive: 0x666563,
     }),
   );
   lid.position.z = 0.138;
   top.add(lid);
   slab(top, 1.91, 1.91, 0.018, 0.019, copper);
-  slab(core, 1.88, 1.88, 0.04, -0.021, black);
+  top.scale.set(0.826, 0.826, 1);
+  const green = metal(0x14372e, 64, 0x48524b);
+  slab(core, 2, 2, 0.046, -0.021, green);
+  slab(core, 1.73, 1.73, 0.009, 0.006, black);
+  slab(core, 1.696, 1.696, 0.01, 0.012, copper);
+  slab(core, 1.68, 1.68, 0.01, 0.015, black);
+  slab(core, 1.2, 1.2, 0.009, 0.024, copper);
+
   slab(core, 1.2, 1.2, 0.028, 0.005, silver);
   slab(core, 1.15, 1.15, 0.013, 0.022, blue);
-  slab(pcb, 1.965, 1.965, 0.038, -0.076, metal(0x0d2531));
+  slab(pcb, 1.965, 1.965, 0.038, -0.076, metal(0x143a30));
   slab(pcb, 1.94, 1.94, 0.011, -0.053, blue);
   slab(pcb, 1.91, 1.91, 0.011, -0.046, black);
   slab(contacts, 1.95, 1.95, 0.035, -0.117, black);
@@ -100,7 +107,10 @@ export function createChip(host) {
     });
     parent.add(mesh);
   }
-  const pins = [],
+  const leads = [],
+    resistors = [],
+    solder = [],
+    pins = [],
     traces = [],
     parts = [],
     tiles = [],
@@ -118,14 +128,40 @@ export function createChip(host) {
       z,
       a,
     ];
+    for (let j = -23; j <= 23; j++) {
+      leads.push(point(j * 0.039, 0.943, 0.006));
+      if (Math.abs(j) % 7 < 2 || Math.abs(j) > 20) continue;
+      resistors.push(point(j * 0.043, 0.908, 0.023));
+      solder.push(point(j * 0.043, 0.908, 0.016));
+    }
     for (let j = -22; j <= 22; j++) {
       traces.push(point(j * 0.039, 0.57, -0.038));
-      if (j % 2 === 0) parts.push(point(j * 0.037, 0.795, 0.009));
+      if (j % 2 === 0) parts.push(point(j * 0.032, 0.73, 0.023));
       pads.push(point(j * 0.038, 0.815, -0.094));
     }
   }
   for (let i = -4; i <= 4; i++)
     for (let j = -4; j <= 4; j++) tiles.push([i * 0.123, j * 0.123, 0.032]);
+  batch(
+    core,
+    new T.BoxGeometry(0.012, 0.07, 0.005),
+    metal(0x849b70, 15),
+    leads,
+  );
+  batch(
+    core,
+    new T.BoxGeometry(0.028, 0.033, 0.024),
+    metal(0x42341e),
+    resistors,
+  );
+  batch(core, new T.BoxGeometry(0.029, 0.066, 0.018), silver, solder);
+  const corner = new T.Shape();
+  corner.moveTo(0, 0);
+  corner.lineTo(0.1, 0);
+  corner.lineTo(0, 0.1);
+  const flag = new T.Mesh(new T.ShapeGeometry(corner), copper);
+  flag.position.set(-0.98, -0.98, 0.025);
+  core.add(flag);
   batch(contacts, new T.SphereGeometry(0.019, 8, 5), metal(0xf1b556, 20), pins);
   batch(pcb, new T.BoxGeometry(0.009, 0.69, 0.006), copper, traces);
   batch(contacts, new T.BoxGeometry(0.019, 0.129, 0.015), copper, pads);
@@ -133,21 +169,32 @@ export function createChip(host) {
   batch(
     core,
     new T.BoxGeometry(0.116, 0.116, 0.009),
-    metal(0x1842af, 12),
+    metal(0x314e6b, 12),
     tiles,
   );
+  // Switch off the hidden parts for the face-on opening scene.
   let lastSize, previous;
+  let finish = -1;
+  const finishes = [0xffffff, 0xb4cefe, 0xffcb8a];
   const same = (a, b) => Math.abs(a - b) < 0.0001;
   return {
     element: canvas,
-    draw({ x, y, z, split, scale, size }) {
-      const values = [x, y, z, split, scale, size, texture.version];
+    draw({ x, y, z, split, scale, size, model = 0 }) {
+      const values = [x, y, z, split, scale, size, model, texture.version];
       if (previous && previous.every((n, i) => same(n, values[i]))) return;
       previous = values;
       if (lastSize !== size) {
         renderer.setSize(size, size);
         lastSize = size;
       }
+      if (model !== finish) {
+        finish = model;
+        lid.material.color.setHex(finishes[model]);
+        silver.color.setHex([0xbbbab6, 0x849ab9, 0xe3b783][model]);
+      }
+      const closed = split < 0.003 && Math.cos(x) * Math.cos(y) > 0.25;
+      contacts.visible = !closed;
+      pcb.visible = !closed;
       chip.rotation.set(x, y, z, "XYZ");
       chip.scale.setScalar(scale);
       top.position.z = split * 0.84;
