@@ -1,8 +1,8 @@
 import { firstStop, interval, duration } from "./gallery.js";
 
 /**
- * Create a single-scroll section controller that steps stop-by-stop across the
- * entire page while delegating intra-gallery slide wipes to the gallery deck.
+ * Create a single-scroll section controller active from the "One chip, many
+ * worlds." gallery onward, leaving earlier sections on continuous scroll.
  */
 export function createPager({
   getStops,
@@ -11,6 +11,7 @@ export function createPager({
   deck,
   movePage,
   getY,
+  getTargetY = getY,
   height,
 }) {
   const galleryEnd = galleryStart + galleryCount - 1;
@@ -71,6 +72,24 @@ export function createPager({
     return t >= firstStop - 0.21 && t <= end + 0.19;
   }
 
+  function inZone(y = getY()) {
+    if (moving || deck.busy) return true;
+    const h = height() || 1;
+    return y / h >= firstStop - 0.21;
+  }
+
+  function action(dir, delta) {
+    if (moving || deck.busy) return "step";
+    const h = height() || 1;
+    const y = getY();
+    const t = y / h;
+    if (t >= firstStop - 0.21) return "step";
+    // Intercept fast approaches into the gallery so a flick lands on slide 0.
+    const aim = (getTargetY() + delta) / h;
+    if (dir > 0 && aim >= firstStop - 0.17) return "first";
+    return "";
+  }
+
   function canStep(dir) {
     if (moving) return true;
     return targetForStep(dir, getY(), getStops()) !== -1;
@@ -93,15 +112,22 @@ export function createPager({
     pending = 0;
     moving = true;
     activeIndex = clamped;
-    timeout = now + (galleryMove ? duration + 250 : 1180);
 
     if (galleryMove) {
+      timeout = now + duration + 300;
       deck.go(clamped - galleryStart, now);
       return;
     }
 
+    const h = height() || 1;
+    const dist = Math.abs(stops[clamped] - getY());
+    const ms = Math.round(
+      Math.min(1650, Math.max(1200, 950 + (dist / h) * 380)),
+    );
+    timeout = now + ms + 300;
+
     deck.cancel();
-    movePage(stops[clamped], 930, () => {
+    movePage(stops[clamped], ms, () => {
       if (id === serial) complete();
     });
   }
@@ -138,8 +164,10 @@ export function createPager({
     tick,
     cancel,
     complete,
+    action,
     canStep,
     inGallery,
+    inZone,
     get busy() {
       return moving || deck.busy;
     },
@@ -151,9 +179,9 @@ export function createPager({
 
 /**
  * Bind wheel, keyboard, and touch listeners to advance one section per
- * deliberate gesture across the page.
+ * deliberate gesture from the gallery onward.
  */
-export function bindPager(pager, { height, blocked }) {
+export function bindPager(pager, { galleryStart, height, blocked }) {
   const capture = { capture: true, passive: false };
   const consume = (e) => {
     e.preventDefault();
@@ -165,6 +193,11 @@ export function bindPager(pager, { height, blocked }) {
   let wheelDirection = 0;
   let caught = false;
   let finger = null;
+
+  function run(kind, dir, now) {
+    if (kind === "first") pager.go(galleryStart, now);
+    else pager.step(dir, now);
+  }
 
   window.addEventListener(
     "wheel",
@@ -190,12 +223,15 @@ export function bindPager(pager, { height, blocked }) {
       wheelTime = now;
       wheelDirection = dir;
 
-      if (!pager.busy && !caught && !pager.canStep(dir)) return;
+      const kind = pager.action(dir, delta);
+      if (!kind && !caught) return;
+      if (kind === "step" && !pager.busy && !caught && !pager.canStep(dir))
+        return;
       consume(e);
       if (caught || Math.abs(delta) < 1) return;
       caught = true;
       lastAction = now;
-      pager.step(dir, now);
+      run(kind, dir, now);
     },
     capture,
   );
@@ -233,10 +269,15 @@ export function bindPager(pager, { height, blocked }) {
               ...(inGal ? { ArrowRight: 1, ArrowLeft: -1 } : {}),
             }[key];
       if (!dir) return;
-      if (!pager.busy && !pager.canStep(dir)) return;
+
+      const stepPx =
+        dir * (key.startsWith("Page") || key === " " ? height() * 0.88 : 40);
+      const kind = pager.action(dir, stepPx);
+      if (!kind) return;
+      if (kind === "step" && !pager.busy && !pager.canStep(dir)) return;
 
       consume(e);
-      if (!e.repeat) pager.step(dir, performance.now());
+      if (!e.repeat) run(kind, dir, performance.now());
     },
     capture,
   );
@@ -245,7 +286,7 @@ export function bindPager(pager, { height, blocked }) {
     "touchstart",
     (e) => {
       finger = null;
-      if (blocked() || e.touches.length !== 1) return;
+      if (blocked() || e.touches.length !== 1 || !pager.inZone()) return;
       const point = e.touches[0];
       finger = { x: point.clientX, y: point.clientY, used: false };
     },

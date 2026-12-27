@@ -63,7 +63,7 @@ all('a[href^="#"]').forEach(
       });
     }),
 );
-$(".scroll").onclick = () => pager.go(1);
+$(".scroll").onclick = () => jump(1.3);
 
 const artwork = [
   "Architecture",
@@ -93,7 +93,7 @@ const slides = artwork.map((label, i) => {
   art.dataset.art = i;
   reel.append(art);
   rail.append(b);
-  b.onclick = () => pager.go(4 + i);
+  b.onclick = () => pager.go(1 + i);
   return b;
 });
 let model = 0,
@@ -112,35 +112,35 @@ const descriptions = [
   "For artists working with detailed scenes. Keep high-resolution textures in memory as you move the camera.",
   "For larger AI models. Fit more of the model and its context on a single card.",
 ];
+function highlightColumn(index) {
+  all("#compare tr").forEach((row) =>
+    Array.from(row.children).forEach((cell, col) =>
+      cell.classList.toggle("active", col === index + 1),
+    ),
+  );
+}
 function product(index) {
   select(products, index);
   $(".details h3").textContent = "Sayanka " + products[index].textContent;
   $(".details p").textContent = descriptions[index];
-  $(".details ul").innerHTML = specs
-    .slice(0, 3)
-    .map(
-      (row) => "<li>" + row[index + 1] + " " + row[0].toLowerCase() + "</li>",
-    )
-    .join("");
+  highlightColumn(index);
   if (model !== index) {
     model = index;
     changeTime = performance.now();
     words($(".details h3"), 0, true);
     words($(".details p"), 60);
     if (!reduced)
-      for (const item of [$(".details>div"), $(".details ul")])
-        item.animate(
-          [
-            { opacity: 0.35, transform: "translateY(12px)" },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: 580, easing: "cubic-bezier(.2,.7,.25,1)" },
-        );
+      $(".details>div:last-child").animate(
+        [
+          { opacity: 0.35, transform: "translateY(12px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 580, easing: "cubic-bezier(.2,.7,.25,1)" },
+      );
     dirty = true;
   }
 }
 products.forEach((b, i) => (b.onclick = () => product(i)));
-product(0);
 $("tbody").innerHTML = specs
   .map(
     ([name, ...data]) =>
@@ -151,6 +151,7 @@ $("tbody").innerHTML = specs
       "</tr>",
   )
   .join("");
+product(0);
 $("#copy").onclick = async () => {
   const url = location.origin + location.pathname;
   try {
@@ -207,6 +208,13 @@ viewport.onpointermove = (e) => {
 
 const smooth = (n) =>
   n < 0.5 ? 4 * n * n * n : 1 - Math.pow(-2 * n + 2, 3) / 2;
+const gentle = (n) => n * n * n * (n * (n * 6 - 15) + 10);
+const jump = (t) =>
+  scroll.scrollTo(height * t, {
+    immediate: reduced,
+    duration: 1.05,
+    easing: smooth,
+  });
 const links = all("nav a");
 const hero = $(".hero"),
   photo = $(".photo"),
@@ -285,27 +293,32 @@ function measure() {
   tabHeight = tab.offsetHeight;
   maxScroll = document.documentElement.scrollHeight - innerHeight;
   deviceSize = Math.round(
-    Math.min(width * 0.87, height * (small ? 0.565 : 0.735)),
+    Math.min(device.offsetWidth * 1.1, height * (small ? 0.48 : 0.54)),
   );
   if (!small && document.body.classList.contains("open")) menu(false);
   dirty = true;
 }
 const sequence = createSequences();
-const movePageY = (y, ms, onComplete) =>
+const movePageY = (y, ms, onComplete, easing = gentle) =>
   scroll.scrollTo(y, {
     immediate: reduced,
     duration: ms / 1000,
-    easing: smooth,
+    easing,
     onComplete,
   });
 const deck = createDeck({
   count: slides.length,
   reduced: () => reduced,
   movePage: (units, ms, onComplete) =>
-    movePageY(units * height, ms, () => {
-      onComplete();
-      pager.complete();
-    }),
+    movePageY(
+      units * height,
+      ms,
+      () => {
+        onComplete();
+        pager.complete();
+      },
+      smooth,
+    ),
   select(i, moving) {
     select(slides, i);
     $(".caption").textContent = captions[i];
@@ -314,15 +327,12 @@ const deck = createDeck({
 });
 function buildStops() {
   const list = [
-    0,
-    1.3 * height,
-    3.15 * height,
     4.84 * height,
     ...slides.map((_, i) => (firstStop + i * interval) * height),
     9.35 * height,
     10.35 * height,
   ];
-  for (const el of [macro, facts, $(".picker"), $("#compare")]) {
+  for (const el of [macro, facts, $("#product")]) {
     const top = Math.min(
       maxScroll,
       Math.round(el.getBoundingClientRect().top + scrollY),
@@ -345,14 +355,16 @@ function buildStops() {
 }
 const pager = createPager({
   getStops: buildStops,
-  galleryStart: 4,
+  galleryStart: 1,
   galleryCount: slides.length,
   deck,
   movePage: movePageY,
   getY: () => scrollY,
+  getTargetY: () => scroll.targetScroll,
   height: () => height,
 });
 bindPager(pager, {
+  galleryStart: 1,
   height: () => height,
   blocked: () => modal.open || document.body.classList.contains("open"),
 });
