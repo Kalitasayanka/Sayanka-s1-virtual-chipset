@@ -48,9 +48,9 @@ function tokens(node, letters = false) {
   }
   return [...node.querySelectorAll(".piece")];
 }
-export function words(node, delay = 0, title = false) {
+export function words(node, delay = 0, title = false, skip = null) {
   if (quiet()) return;
-  const list = tokens(node);
+  const list = tokens(node).filter((word) => !skip?.contains(word));
   if (!list.length) return;
   const gap = Math.min(title ? 75 : 28, 375 / list.length);
   list.forEach((word, i) => {
@@ -138,6 +138,74 @@ export function panelBuild(el) {
 export function createSequences() {
   const fired = new Set();
   const el = (s) => document.querySelector(s);
+  let flightNode = null;
+  let flightAnim = null;
+
+  function clearFlight() {
+    flightAnim?.cancel();
+    flightAnim = null;
+    flightNode?.remove();
+    flightNode = null;
+    const target = el(".footer-brand");
+    if (target) target.style.visibility = "";
+  }
+
+  function flyNavBrand(target) {
+    const home = el(".home span");
+    if (!home || !target || quiet()) return;
+    const fromRect = home.getBoundingClientRect();
+    const toRect = target.getBoundingClientRect();
+    if (!fromRect.width || !toRect.width) return;
+
+    clearFlight();
+    document.body.classList.add("at-end");
+    target.style.visibility = "hidden";
+
+    const toStyle = getComputedStyle(target);
+    const ghost = document.createElement("span");
+    ghost.className = "brand-flight";
+    ghost.textContent = target.textContent;
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.style.left = toRect.left + "px";
+    ghost.style.top = toRect.top + "px";
+    ghost.style.fontSize = toStyle.fontSize;
+    ghost.style.lineHeight = toStyle.lineHeight;
+    ghost.style.letterSpacing = toStyle.letterSpacing;
+    ghost.style.fontWeight = toStyle.fontWeight;
+    document.body.append(ghost);
+    flightNode = ghost;
+
+    const scale = fromRect.width / toRect.width;
+    const dx = fromRect.left - toRect.left;
+    const dy =
+      fromRect.top + fromRect.height * 0.5 - (toRect.top + toRect.height * 0.5);
+
+    flightAnim = ghost.animate(
+      [
+        {
+          transform: `translate3d(${dx}px,${dy}px,0) scale(${scale})`,
+          fontWeight: "820",
+        },
+        {
+          transform: "translate3d(0,0,0) scale(1)",
+          fontWeight: toStyle.fontWeight,
+        },
+      ],
+      {
+        duration: 820,
+        easing: "cubic-bezier(.22,.72,.2,1)",
+        fill: "forwards",
+      },
+    );
+    flightAnim.onfinish = () => {
+      target.style.visibility = "";
+      ghost.remove();
+      if (flightNode === ghost) {
+        flightNode = null;
+        flightAnim = null;
+      }
+    };
+  }
 
   function scene(name, inside, away, build, targetNode, onReset) {
     if (away) {
@@ -172,7 +240,13 @@ export function createSequences() {
   function revealSection(section) {
     section.classList.add("shown");
     if (quiet()) return;
-    words(section.querySelector("h2"), 0, true);
+    if (section.matches("footer")) {
+      const brand = section.querySelector(".footer-brand");
+      words(section.querySelector("h2"), 240, true, brand);
+      flyNavBrand(brand);
+    } else {
+      words(section.querySelector("h2"), 0, true);
+    }
     if (section.matches(".picker")) {
       words(section.querySelector("h3"), 80, true);
     }
@@ -196,6 +270,10 @@ export function createSequences() {
         if (!entry.isIntersecting) {
           fired.delete(section);
           section.classList.remove("shown");
+          if (section.matches("footer")) {
+            clearFlight();
+            document.body.classList.remove("at-end");
+          }
         }
       }
     },
@@ -204,6 +282,9 @@ export function createSequences() {
   sections.forEach((node) => observer.observe(node));
 
   function update(t, settled = false) {
+    if (flightNode && !document.body.classList.contains("at-end")) {
+      clearFlight();
+    }
     scene("inside", t > 0.61 && t <= 2.24, t < 0.22 || t > 2.65, () => {
       words(el(".first h2"), 0, true);
       words(el(".first p"), 80);
