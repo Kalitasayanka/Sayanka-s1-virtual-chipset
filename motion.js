@@ -138,7 +138,6 @@ export function panelBuild(el) {
 export function createSequences() {
   const fired = new Set();
   const el = (s) => document.querySelector(s);
-  let endmarkTimer = 0;
 
   function scene(name, inside, away, build, targetNode, onReset) {
     if (away) {
@@ -183,15 +182,7 @@ export function createSequences() {
       .forEach((n, i) => rise(n, 180 + i * 75));
     if (section.matches("article"))
       tween(section, { opacity: [0.15, 1], clipPath: clip }, 710);
-    if (section.matches("footer")) {
-      const endmark = section.querySelector(".endmark");
-      const brand = endmark?.querySelector(".end-brand");
-      mark(brand, 165);
-      clearTimeout(endmarkTimer);
-      endmarkTimer = setTimeout(() => {
-        if (section.classList.contains("shown")) endmark?.classList.add("expanded");
-      }, 780);
-    }
+    if (section.matches("footer")) mark(section.querySelector(".endmark"), 165);
     if (section.matches("#compare")) {
       rise(section.querySelector("caption"));
       section.querySelectorAll("tr").forEach((row, i) => line(row, 90 + i * 62));
@@ -205,10 +196,6 @@ export function createSequences() {
         if (!entry.isIntersecting) {
           fired.delete(section);
           section.classList.remove("shown");
-          if (section.matches("footer")) {
-            clearTimeout(endmarkTimer);
-            section.querySelector(".endmark")?.classList.remove("expanded");
-          }
         }
       }
     },

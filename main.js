@@ -634,6 +634,10 @@ function render(now) {
     !document.body.classList.contains("loading") &&
     !scroll.isScrolling &&
     !pager.busy;
+  const atFooter =
+    active === 3 &&
+    (document.body.classList.contains("at-end") || settled || reduced);
+  document.body.classList.toggle("at-end", atFooter);
   if (redraw || settled !== wasSettled) {
     wasSettled = settled;
     sequence(t, settled);

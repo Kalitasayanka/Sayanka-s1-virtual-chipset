@@ -98,8 +98,7 @@ header {
 header > * {
   pointer-events: auto;
 }
-.home,
-.home span {
+.home {
   display: flex;
   position: relative;
   align-items: center;
@@ -107,6 +106,8 @@ header > * {
   font-size: clamp(18px, 1.78vw, 50px);
   font-weight: 820;
   letter-spacing: -0.055em;
+  white-space: nowrap;
+  transition: font-size 0.75s var(--ease);
 }
 .home:before,
 .side:before,
@@ -122,7 +123,10 @@ header > * {
   position: absolute;
   transition: transform 0.45s var(--ease);
 }
-.home span {
+.home-brand {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
   opacity: 0;
   transform: scale(0.55);
   transform-origin: left;
@@ -130,18 +134,37 @@ header > * {
     transform 0.65s var(--ease),
     opacity 0.3s;
 }
+.home-credit {
+  display: inline-grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-columns 0.85s var(--ease),
+    opacity 0.65s var(--ease) 0.12s;
+}
+.home-credit > span {
+  overflow: hidden;
+  white-space: pre;
+}
 .scrolled header {
   background: linear-gradient(#180f0a61, transparent);
 }
 .light header {
   background: transparent;
 }
-.scrolled .home span {
+.scrolled .home-brand {
   opacity: 1;
   transform: scale(1);
 }
 .scrolled .home:before {
   transform: scale(0);
+}
+.at-end .home {
+  font-size: clamp(13px, 1.38vw, 34px);
+}
+.at-end .home-credit {
+  grid-template-columns: 1fr;
+  opacity: 1;
 }
 nav {
   display: flex;
@@ -869,31 +892,8 @@ footer p {
   justify-content: space-between;
 }
 .endmark {
-  font-size: 18.95vw;
-  min-height: 15vw;
-  display: flex;
-  align-items: flex-end;
+  font-size: 19vw;
   transform: scaleY(1);
-  transition: font-size 0.9s var(--ease);
-}
-.end-suffix {
-  display: inline-grid;
-  grid-template-columns: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-columns 0.9s var(--ease),
-    opacity 0.65s var(--ease) 0.14s;
-}
-.end-suffix > span {
-  overflow: hidden;
-  white-space: pre;
-}
-.endmark.expanded {
-  font-size: 9vw;
-}
-.endmark.expanded .end-suffix {
-  grid-template-columns: 1fr;
-  opacity: 1;
 }
 dialog {
   width: 100%;
@@ -1319,10 +1319,16 @@ footer h2 {
     height: 8px;
   }
   .home {
-    width: 30vw;
+    width: auto;
   }
-  .home span {
+  .home-brand {
     font-size: clamp(18px, 3vw, 26px);
+  }
+  .at-end .home {
+    font-size: clamp(10.5px, 2.75vw, 18px);
+  }
+  .at-end .home-brand {
+    font-size: inherit;
   }
   .side {
     width: 36px;
@@ -1684,13 +1690,12 @@ footer h2 {
 .links > * {
   text-transform: uppercase;
 }
+.endmark {
+  font-size: 18.95vw;
+}
 @media (max-aspect-ratio: 6/5), (max-width: 720px) {
   .endmark {
     font-size: 18.1vw;
-    min-height: 15.5vw;
-  }
-  .endmark.expanded {
-    font-size: 8.5vw;
   }
   .hand .hint {
     font-size: 11px;

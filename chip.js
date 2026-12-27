@@ -63,8 +63,6 @@ export function createChip(host, onTexture) {
   });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
   renderer.setClearColor(0x000000, 0);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
   host.append(canvas);
@@ -87,17 +85,6 @@ export function createChip(host, onTexture) {
 
   const keyLight = new T.DirectionalLight(0xffeedc, 2.35);
   keyLight.position.set(5, 4.5, 4);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.camera.near = 1;
-  keyLight.shadow.camera.far = 16;
-  keyLight.shadow.camera.left = -2.6;
-  keyLight.shadow.camera.right = 2.6;
-  keyLight.shadow.camera.top = 2.6;
-  keyLight.shadow.camera.bottom = -2.6;
-  keyLight.shadow.bias = -0.0004;
-  keyLight.shadow.normalBias = 0.018;
-  keyLight.shadow.radius = 3.5;
   scene.add(keyLight);
 
   function fillLight(color, intensity, x, y, z) {
@@ -209,18 +196,12 @@ export function createChip(host, onTexture) {
   const pcb = layer();
   const contacts = layer();
 
-  function enableShadows(obj) {
-    obj.castShadow = true;
-    obj.receiveShadow = true;
-    return obj;
-  }
-
   function slab(group, w, h, d, z, mat, r = 0.025) {
     const geo = new RoundedBoxGeometry(w, h, d, 2, r);
     if (geo.attributes.uv && !geo.attributes.uv1) {
       geo.setAttribute("uv1", geo.attributes.uv);
     }
-    const obj = enableShadows(new T.Mesh(geo, mat));
+    const obj = new T.Mesh(geo, mat);
     obj.position.z = z;
     group.add(obj);
     return obj;
@@ -264,7 +245,7 @@ export function createChip(host, onTexture) {
   });
   aoMaterials.push(lidMat);
 
-  const lid = enableShadows(new T.Mesh(face, lidMat));
+  const lid = new T.Mesh(face, lidMat);
   lid.position.z = 0.138;
   top.add(lid);
   slab(top, 1.91, 1.91, 0.018, 0.019, copper);
@@ -291,9 +272,7 @@ export function createChip(host, onTexture) {
     if (shape.attributes.uv && !shape.attributes.uv1) {
       shape.setAttribute("uv1", shape.attributes.uv);
     }
-    const mesh = enableShadows(
-      new T.InstancedMesh(shape, material, placements.length),
-    );
+    const mesh = new T.InstancedMesh(shape, material, placements.length);
     const dummy = new T.Object3D();
     placements.forEach(([x, y, z, angle = 0], i) => {
       dummy.position.set(x, y, z);
@@ -375,7 +354,7 @@ export function createChip(host, onTexture) {
   corner.moveTo(0, 0);
   corner.lineTo(0.1, 0);
   corner.lineTo(0, 0.1);
-  const flag = enableShadows(new T.Mesh(new T.ShapeGeometry(corner), copper));
+  const flag = new T.Mesh(new T.ShapeGeometry(corner), copper);
   flag.position.set(-0.98, -0.98, 0.025);
   core.add(flag);
 
@@ -385,7 +364,7 @@ export function createChip(host, onTexture) {
   batch(core, new T.BoxGeometry(0.038, 0.122, 0.025), silver, parts);
   batch(core, new T.BoxGeometry(0.116, 0.116, 0.009), dieMat, tiles);
 
-  // Planar reflection + soft-shadow ground plane (fades smoothly to transparent).
+  // Planar reflection floor plane (fades smoothly to transparent).
   const floorGroup = new T.Group();
   floorGroup.position.set(0, -1.26, 0);
   scene.add(floorGroup);
@@ -434,28 +413,7 @@ export function createChip(host, onTexture) {
   reflector.rotation.x = -Math.PI / 2;
   reflector.material.transparent = true;
   reflector.material.depthWrite = false;
-  reflector.renderOrder = 1;
   floorGroup.add(reflector);
-
-  const shadowMat = new T.ShadowMaterial({
-    color: 0x090402,
-    opacity: 0.3,
-    transparent: true,
-    depthWrite: false,
-  });
-  const shadowPlane = new T.Mesh(new T.PlaneGeometry(5.4, 5.4), shadowMat);
-  shadowPlane.rotation.x = -Math.PI / 2;
-  shadowPlane.position.y = 0.004;
-  shadowPlane.receiveShadow = true;
-  shadowPlane.renderOrder = 2;
-  floorGroup.add(shadowPlane);
-
-  const origBeforeRender = reflector.onBeforeRender;
-  reflector.onBeforeRender = function (r, s, c, g, m, grp) {
-    shadowPlane.visible = false;
-    origBeforeRender.call(this, r, s, c, g, m, grp);
-    shadowPlane.visible = true;
-  };
 
   // Offscreen multisampled HDR target + directional velocity motion blur pass.
   const rt = new T.WebGLRenderTarget(1, 1, {
@@ -623,17 +581,16 @@ export function createChip(host, onTexture) {
       pcb.position.z = -split * 0.32;
       contacts.position.z = -split * 0.84;
 
-      // Planar reflection & soft floor shadow fade in when lifted/tilted/exploded.
+      // Planar reflection fades in when lifted/tilted/exploded.
       const tiltAmount = Math.abs(x) + Math.abs(y) + split * 2.2;
       const floorStrength = clamp((tiltAmount - 0.14) / 0.45, 0, 1);
       floorGroup.visible = floorStrength > 0.01;
       if (floorGroup.visible) {
         floorGroup.position.y = -1.26 * Math.max(0.72, scale);
         reflector.material.uniforms.uOpacity.value = 0.24 * floorStrength;
-        shadowMat.opacity = 0.3 * floorStrength;
       }
 
-      // Render 3D scene (with planar reflection & soft shadows) to HDR target.
+      // Render 3D scene (with planar reflection) to HDR target.
       renderer.setRenderTarget(rt);
       renderer.clear();
       renderer.render(scene, camera);
