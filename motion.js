@@ -319,11 +319,7 @@ export function createSequences() {
       0,
       Math.min(vh, rect.bottom) - Math.max(0, rect.top),
     );
-    return (
-      visible >= Math.min(rect.height * 0.55, vh * 0.45) &&
-      rect.top < vh * 0.65 &&
-      rect.bottom > vh * 0.35
-    );
+    return visible >= Math.min(rect.height * 0.7, vh * 0.45);
   }
 
   function revealSection(section) {

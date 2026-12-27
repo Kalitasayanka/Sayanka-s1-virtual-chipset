@@ -231,8 +231,6 @@ const gallery = $(".gallery"),
   frame = $(".frame"),
   infrared = $(".infrared"),
   panel = $(".panel");
-const heatPanel = $(".heat-panel"),
-  firstPanel = $(".intro-panel");
 const device = $(".device"),
   facts = $(".facts"),
   tab = $(".side"),
@@ -293,7 +291,10 @@ function measure() {
   tabHeight = tab.offsetHeight;
   maxScroll = document.documentElement.scrollHeight - innerHeight;
   deviceSize = Math.round(
-    Math.min(device.offsetWidth * 1.1, height * (small ? 0.48 : 0.54)),
+    Math.min(
+      device.offsetWidth * 1.1,
+      Math.max(160, device.offsetHeight * 1.45),
+    ),
   );
   if (!small && document.body.classList.contains("open")) menu(false);
   dirty = true;

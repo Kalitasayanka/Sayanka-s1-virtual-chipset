@@ -286,7 +286,7 @@ export function bindPager(pager, { galleryStart, height, blocked }) {
     "touchstart",
     (e) => {
       finger = null;
-      if (blocked() || e.touches.length !== 1 || !pager.inZone()) return;
+      if (blocked() || e.touches.length !== 1) return;
       const point = e.touches[0];
       finger = { x: point.clientX, y: point.clientY, used: false };
     },
@@ -305,11 +305,20 @@ export function bindPager(pager, { galleryStart, height, blocked }) {
 
       const delta = inGal && Math.abs(dx) > Math.abs(dy) ? dx : dy;
       const dir = Math.sign(delta);
-      if (!pager.busy && !finger.used && dir && !pager.canStep(dir)) return;
+      const kind = pager.action(dir, delta * 2.5);
+      if (!kind) return;
+      if (
+        kind === "step" &&
+        !pager.busy &&
+        !finger.used &&
+        dir &&
+        !pager.canStep(dir)
+      )
+        return;
       if (Math.abs(delta) > 6 || finger.used || pager.busy) consume(e);
       if (finger.used || Math.abs(delta) < 23) return;
       finger.used = true;
-      pager.step(dir, performance.now());
+      run(kind, dir, performance.now());
     },
     capture,
   );

@@ -143,7 +143,7 @@ header > * {
 .scrolled .home:before {
   transform: scale(0);
 }
-.at-end .home span {
+.at-end:not(.open) .home span {
   opacity: 0;
   transition: opacity 0.1s;
 }
@@ -1471,41 +1471,43 @@ footer h2 {
   .panel {
     inset: auto 0 0;
     width: auto;
-    height: 35%;
+    height: 39%;
     background: #2b160ed1;
   }
   .slide {
-    inset: 10% 5% 20%;
+    inset: 8% 5% 14%;
   }
   .symbol {
-    width: 5svh;
+    width: 4.5svh;
     float: left;
     margin: 0 3vw 1vw 0;
   }
   .slide h3 {
-    font-size: 2.1svh;
-    margin: 1.3svh 0 3svh;
+    font-size: 2svh;
+    margin: 1svh 0 1.8svh;
   }
   .slide p {
-    font-size: min(4.1vw, 2.12svh);
+    font-size: min(3.9vw, 2svh);
+    line-height: 1.38;
     clear: both;
   }
   .slide h2 {
-    font-size: 2.55svh;
+    font-size: 2.35svh;
     text-align: left;
-    padding-top: 1.7svh;
+    padding-top: 1.4svh;
     width: 100%;
   }
   .slide h2 br {
     display: none;
   }
   .pips {
-    bottom: 9%;
-    left: 5%;
+    bottom: 6%;
+    left: auto;
+    right: 5%;
   }
   .workshop,
   .infrared {
-    height: 65%;
+    height: 61%;
   }
   .infrared .workshop {
     height: 100%;
@@ -1532,63 +1534,76 @@ footer h2 {
   .facts {
     display: flex;
     flex-direction: column;
-    gap: 2vw;
-    padding-top: 10svh;
+    gap: 1.5svh;
+    padding: 8.5svh var(--pad) 4svh;
+    min-height: 100svh;
   }
   .facts article {
-    padding: 5vw;
-    min-height: 38svh;
-    gap: 3vh;
+    padding: 3.6vw 4.5vw;
+    min-height: 26svh;
+    gap: 1.2svh;
   }
   .facts article:first-child {
-    min-height: 28svh;
+    min-height: 20svh;
+    gap: 1.2svh;
   }
   .facts h2 {
-    font-size: max(23px, 4vw);
+    font-size: max(20px, 4.2vw);
   }
   .facts p {
-    font-size: 1rem;
-    max-width: 25em;
+    font-size: clamp(0.86rem, 3.4vw, 1rem);
+    max-width: 26em;
+    line-height: 1.32;
   }
   .facts strong {
     left: auto;
     right: 0;
+    font-size: 26vw;
   }
   .orbit,
   .cells {
-    width: min(30vw, 19svh);
-    font-size: 9vw;
+    width: min(23vw, 12.5svh);
+    font-size: 7vw;
   }
   #product {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 3.6svh;
-    padding: 10svh var(--pad) 6svh;
+    gap: 1.6svh;
+    min-height: 100svh;
+    padding: 8.5svh var(--pad) 3.5svh;
   }
   .picker {
     align-items: center;
     text-align: center;
   }
+  .picker h2 {
+    font-size: clamp(1.45rem, 6.2vw, 2.2rem);
+  }
+  .switch {
+    margin: 1svh 0 0.8svh;
+  }
   .details {
     align-items: center;
     text-align: center;
-    gap: 1.4svh;
+    gap: 0.7svh;
   }
   .details p {
-    max-width: 24em;
+    max-width: 26em;
+    font-size: clamp(0.8rem, 3.2vw, 0.95rem);
+    line-height: 1.28;
   }
   .device {
-    height: 26svh;
+    height: 18svh;
     width: 100%;
   }
   .details h3 {
-    font-size: 5.5vw;
-    margin-bottom: 0.6vh;
+    font-size: clamp(1.05rem, 4.4vw, 1.4rem);
+    margin-bottom: 0.2em;
   }
   .switch button {
-    padding: 12px 17px;
-    font-size: 14px;
+    padding: 8px 14px;
+    font-size: 12.5px;
   }
   #compare {
     width: 100%;
@@ -1596,19 +1611,25 @@ footer h2 {
   }
   caption {
     text-align: center;
+    font-size: clamp(1.1rem, 4.8vw, 1.5rem);
+    margin-bottom: 0.35em;
   }
   table {
-    font-size: clamp(0.78rem, 2.5vw, 1.1rem);
+    font-size: clamp(0.7rem, 2.9vw, 0.92rem);
     letter-spacing: -0.03em;
-    margin-bottom: 1.2em;
+    margin-bottom: 0.6em;
   }
   th,
   td,
   tbody th {
-    padding: 0.85em 0.15em;
+    padding: 0.48em 0.2em;
   }
   thead th {
-    font-size: 1.24em;
+    font-size: 1.15em;
+  }
+  #compare p {
+    text-align: center;
+    font-size: 11px;
   }
   footer {
     min-height: 75svh;
@@ -1663,7 +1684,7 @@ footer h2 {
 }
 @media (max-width: 450px) {
   .links {
-    font-size: 10px;
+    font-size: 11px;
   }
   .hand-title {
     top: 21%;
