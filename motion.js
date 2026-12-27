@@ -51,6 +51,7 @@ function tokens(node, letters = false) {
 export function words(node, delay = 0, title = false) {
   if (quiet()) return;
   const list = tokens(node);
+  if (!list.length) return;
   const gap = Math.min(title ? 75 : 28, 375 / list.length);
   list.forEach((word, i) => {
     tween(
@@ -137,13 +138,85 @@ export function panelBuild(el) {
 export function createSequences() {
   const fired = new Set();
   const el = (s) => document.querySelector(s);
-  function scene(name, inside, away, build) {
-    if (away) fired.delete(name);
+  let endmarkTimer = 0;
+
+  function scene(name, inside, away, build, targetNode, onReset) {
+    if (away) {
+      fired.delete(name);
+      targetNode?.classList.remove("shown");
+      onReset?.();
+    }
     if (!inside || fired.has(name)) return;
     fired.add(name);
+    targetNode?.classList.add("shown");
     if (!quiet()) build();
   }
-  function update(t) {
+
+  const sections = [
+    ...document.querySelectorAll(".macro,.facts article,.picker,#compare,footer"),
+  ];
+
+  function inScreen(section) {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const rect = section.getBoundingClientRect();
+    const visible = Math.max(
+      0,
+      Math.min(vh, rect.bottom) - Math.max(0, rect.top),
+    );
+    return (
+      visible >= Math.min(rect.height * 0.55, vh * 0.45) &&
+      rect.top < vh * 0.65 &&
+      rect.bottom > vh * 0.35
+    );
+  }
+
+  function revealSection(section) {
+    section.classList.add("shown");
+    if (quiet()) return;
+    words(section.querySelector("h2"), 0, true);
+    if (section.matches(".picker")) {
+      words(section.querySelector("h3"), 80, true);
+    }
+    section.querySelectorAll("p").forEach((p, i) => words(p, 100 + i * 55));
+    section
+      .querySelectorAll(".switch,.line,.links,.cells,.orbit")
+      .forEach((n, i) => rise(n, 180 + i * 75));
+    if (section.matches("article"))
+      tween(section, { opacity: [0.15, 1], clipPath: clip }, 710);
+    if (section.matches("footer")) {
+      const endmark = section.querySelector(".endmark");
+      const brand = endmark?.querySelector(".end-brand");
+      mark(brand, 165);
+      clearTimeout(endmarkTimer);
+      endmarkTimer = setTimeout(() => {
+        if (section.classList.contains("shown")) endmark?.classList.add("expanded");
+      }, 780);
+    }
+    if (section.matches("#compare")) {
+      rise(section.querySelector("caption"));
+      section.querySelectorAll("tr").forEach((row, i) => line(row, 90 + i * 62));
+    }
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const section = entry.target;
+        if (!entry.isIntersecting) {
+          fired.delete(section);
+          section.classList.remove("shown");
+          if (section.matches("footer")) {
+            clearTimeout(endmarkTimer);
+            section.querySelector(".endmark")?.classList.remove("expanded");
+          }
+        }
+      }
+    },
+    { threshold: 0 },
+  );
+  sections.forEach((node) => observer.observe(node));
+
+  function update(t, settled = false) {
     scene("inside", t > 0.61 && t <= 2.24, t < 0.22 || t > 2.65, () => {
       words(el(".first h2"), 0, true);
       words(el(".first p"), 80);
@@ -169,55 +242,44 @@ export function createSequences() {
       );
       trace(guide, 180);
     });
-    scene("gallery", t > 5.52 && t < 8.44, t < 5.32 || t > 8.87, () => {
-      words(el(".galleryTitle h2"), 0, true);
-      words(el(".galleryTitle p"), 90, true);
-      rise(el(".caption"), 230);
-      tween(el(".frame"), { clipPath: clip }, 920);
-      el(".rail")
-        .querySelectorAll("button")
-        .forEach((b, i) => rise(b, 95 + i * 48));
-    });
-    scene("board", t > 8.95 && t < 9.85, t < 8.64 || t > 10.13, () =>
-      panelBuild(el(".intro-panel")),
+    scene(
+      "gallery",
+      settled && t >= 6.04 && t < 8.44,
+      t < 5.32 || t > 8.87,
+      () => {
+        words(el(".galleryTitle h2"), 0, true);
+        words(el(".galleryTitle p"), 90, true);
+        rise(el(".caption"), 230);
+        tween(el(".frame"), { clipPath: clip }, 920);
+        el(".rail")
+          .querySelectorAll("button")
+          .forEach((b, i) => rise(b, 95 + i * 48));
+      },
+      el(".gallery"),
     );
-    scene("heat", t >= 9.85 && t < 12, t < 9.67 || t > 12.2, () => {
-      panelBuild(el(".heat-panel"));
-    });
-  }
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        const section = entry.target;
-        if (!entry.isIntersecting) {
-          fired.delete(section);
-          continue;
+    scene(
+      "board",
+      settled && t > 8.95 && t < 9.85,
+      t < 8.64 || t > 10.13,
+      () => panelBuild(el(".intro-panel")),
+      el(".intro-panel"),
+    );
+    scene(
+      "heat",
+      settled && t >= 9.85 && t < 12,
+      t < 9.67 || t > 12.2,
+      () => panelBuild(el(".heat-panel")),
+      el(".heat-panel"),
+    );
+
+    if (settled) {
+      for (const section of sections) {
+        if (!fired.has(section) && inScreen(section)) {
+          fired.add(section);
+          revealSection(section);
         }
-        scene(section, true, false, () => {
-          words(section.querySelector("h2"), 0, true);
-          section
-            .querySelectorAll("p")
-            .forEach((p, i) => words(p, 100 + i * 55));
-          section
-            .querySelectorAll(".switch,.line,.links,.cells,.orbit")
-            .forEach((n, i) => rise(n, 180 + i * 75));
-          if (section.matches("article"))
-            tween(section, { opacity: [0.15, 1], clipPath: clip }, 710);
-          if (section.matches("footer"))
-            mark(section.querySelector(".endmark"), 165);
-          if (section.matches("#compare")) {
-            rise(section.querySelector("caption"));
-            section
-              .querySelectorAll("tr")
-              .forEach((row, i) => line(row, 90 + i * 62));
-          }
-        });
       }
-    },
-    { rootMargin: "0px 0px -9% 0px", threshold: 0 },
-  );
-  document
-    .querySelectorAll(".macro,.facts article,.picker,#compare,footer")
-    .forEach((node) => observer.observe(node));
+    }
+  }
   return update;
 }

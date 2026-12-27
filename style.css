@@ -869,8 +869,31 @@ footer p {
   justify-content: space-between;
 }
 .endmark {
-  font-size: 19vw;
+  font-size: 18.95vw;
+  min-height: 15vw;
+  display: flex;
+  align-items: flex-end;
   transform: scaleY(1);
+  transition: font-size 0.9s var(--ease);
+}
+.end-suffix {
+  display: inline-grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-columns 0.9s var(--ease),
+    opacity 0.65s var(--ease) 0.14s;
+}
+.end-suffix > span {
+  overflow: hidden;
+  white-space: pre;
+}
+.endmark.expanded {
+  font-size: 9vw;
+}
+.endmark.expanded .end-suffix {
+  grid-template-columns: 1fr;
+  opacity: 1;
 }
 dialog {
   width: 100%;
@@ -1661,12 +1684,13 @@ footer h2 {
 .links > * {
   text-transform: uppercase;
 }
-.endmark {
-  font-size: 18.95vw;
-}
 @media (max-aspect-ratio: 6/5), (max-width: 720px) {
   .endmark {
     font-size: 18.1vw;
+    min-height: 15.5vw;
+  }
+  .endmark.expanded {
+    font-size: 8.5vw;
   }
   .hand .hint {
     font-size: 11px;

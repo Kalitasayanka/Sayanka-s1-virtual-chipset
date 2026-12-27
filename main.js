@@ -460,15 +460,6 @@ function drawBench() {
   const thermal = Boolean(heat);
   if (thermal !== panel.classList.contains("thermal")) {
     panel.classList.toggle("thermal", thermal);
-    const incoming = thermal ? heatPanel : firstPanel;
-    if (!reduced)
-      incoming.animate(
-        [
-          { opacity: 0, translate: "0 17px" },
-          { opacity: 1, translate: "0 0" },
-        ],
-        { duration: 430, easing: "cubic-bezier(.18,.66,.33,1)" },
-      );
   }
   opacity($(".pips i"), 1 - 0.65 * heat);
   opacity($(".pips i+i"), 0.35 + 0.65 * heat);
@@ -514,7 +505,6 @@ function update() {
   }
   hand.classList.toggle("illuminated", t > 2.25 && t < 4.02);
   infrared.classList.toggle("illuminated", t > 9.45 && t < 12.2);
-  sequence(t);
   if (t > 12.25) return;
   const out = ease(t, 0.015, 0.49),
     peel = ease(t, 0.19, 0.92);
@@ -630,6 +620,7 @@ function drawStory(now) {
     landing,
   });
 }
+let wasSettled = false;
 function render(now) {
   requestAnimationFrame(render);
   const dt = Math.min(0.08, (now - last) * 0.001);
@@ -639,6 +630,14 @@ function render(now) {
   if (redraw) update();
   pager.tick(now);
   if (deck.tick(now)) paintStrip(deck.position);
+  const settled =
+    !document.body.classList.contains("loading") &&
+    !scroll.isScrolling &&
+    !pager.busy;
+  if (redraw || settled !== wasSettled) {
+    wasSettled = settled;
+    sequence(t, settled);
+  }
   const smoothStep = reduced ? 1 : 1 - Math.exp(-dt * 8.3);
   if (modal.open) {
     if (chip) {
