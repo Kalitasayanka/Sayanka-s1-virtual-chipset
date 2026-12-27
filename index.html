@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#07090e" />
+    <meta
+      name="description"
+      content="Explore Sayanka S1, a fictional AI graphics chipset designed by Sayanka Kalita. Rotate the 3D processor and compare the S1 family."
+    />
+    <title>Sayanka Chipset — S1 by Sayanka Kalita</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" href="/board.png" as="image" fetchpriority="high" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="home" href="#intro" aria-label="Sayanka home"
+        ><img src="/mark.svg" alt="" /><span>Sayanka</span></a
+      >
+      <nav aria-label="Main">
+        <a href="#intro" aria-current="location">Intro</a
+        ><a href="#features">Features</a><a href="#product">Product</a
+        ><a href="#about">About</a>
+      </nav>
+      <button class="menu" aria-expanded="false">Menu</button>
+    </header>
+    <button class="side" data-view aria-label="Explore S1 3D model">
+      <svg
+        width="19"
+        height="19"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M12 2 22 7.5v9L12 22 2 16.5v-9zM2 7.5l10 5.6 10-5.6M12 13v9"
+        /></svg
+      ><span>S1 3D Model</span>
+    </button>
+    <main>
+      <section id="intro" class="story">
+        <div class="stage">
+          <div class="photo" aria-hidden="true">
+            <div class="board">
+              <img src="/board.png" alt="" />
+              <div class="glints"></div>
+            </div>
+          </div>
+          <div class="hero">
+            <div class="headline">
+              <p>Built for AI. Made for graphics.</p>
+              <h1>Sayanka</h1>
+            </div>
+            <aside>
+              <p>Designed by<br />Sayanka Kalita</p>
+              <div>
+                <svg
+                  width="34"
+                  height="34"
+                  viewBox="0 0 32 32"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                >
+                  <rect x="5" y="5" height="22" width="22" rx="2" />
+                  <path
+                    d="M10 1v6m6-6v6m6-6v6m8 3h-5m5 6h-5m5 6h-5M10 25v6m6-6v6m6-6v6M1 10h6m-6 6h6m-6 6h6"
+                  />
+                  <rect x="11" y="11" width="10" height="10" />
+                </svg>
+                <span>Sayanka S1<br />First-generation<br />AI chipset</span>
+              </div>
+            </aside>
+            <p class="lead">
+              One chip for real-time graphics, on‑device AI, and the worlds you
+              build with both.
+            </p>
+            <button class="scroll" aria-label="Scroll to continue">
+              <i></i> Scroll to continue
+            </button>
+            <button class="play" aria-label="Play S1 launch film">
+              <img src="/graphics.png" alt="" /><span>Play</span>
+            </button>
+          </div>
+          <div id="scene" aria-hidden="true"></div>
+          <div class="chapter first">
+            <h2>Inside<br />the S1</h2>
+            <p>
+              Graphics and neural cores share one pool of memory. Your scene
+              stays in place while the work switches hands.
+            </p>
+          </div>
+          <div class="chapter second">
+            <h2>Layer by<br />layer</h2>
+            <div>
+              <p>
+                Under the metal lid, a silicon die sits on a bed of copper
+                traces. Thousands of tiny contacts carry power and data to the
+                board.
+              </p>
+              <button data-view class="line">Explore in 3D</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="features" class="gallery">
+        <div class="stage">
+          <div class="galleryTitle">
+            <h2>In the frame</h2>
+            <p>Three ways to put the S1 to work.</p>
+          </div>
+          <div class="strip" role="group" aria-label="Explore applications">
+            <button aria-pressed="true"><span>Gaming</span></button>
+            <button aria-pressed="false"><span>Local AI</span></button>
+            <button aria-pressed="false"><span>3D rendering</span></button>
+          </div>
+          <p class="caption">
+            Ray tracing follows city lights across wet asphalt, right down to
+            the reflection in a puddle.
+          </p>
+        </div>
+      </section>
+      <section class="cool">
+        <div class="heat">
+          <img src="/graphics.png" alt="Sayanka S1 dual fan graphics card" />
+          <div class="map"></div>
+        </div>
+        <div class="cooltext">
+          <h2>Under <br />load</h2>
+          <p>
+            Two fans pull air through the fins above the S1. Move the slider to
+            see where heat collects as the workload grows.
+          </p>
+          <label for="load">GPU load <output for="load">65%</output></label>
+          <input id="load" type="range" min="0" max="100" value="65" />
+          <small>Simulated thermal view</small>
+        </div>
+      </section>
+      <section id="product">
+        <div class="picker">
+          <h2>Choose your S1</h2>
+          <div class="switch" role="group" aria-label="Chipset model">
+            <button aria-pressed="true">S1</button
+            ><button aria-pressed="false">S1 Pro</button
+            ><button aria-pressed="false">S1 Max</button>
+          </div>
+          <div class="details" aria-live="polite">
+            <div>
+              <h3>Sayanka S1</h3>
+              <p></p>
+            </div>
+            <div class="device">
+              <img src="/graphics.png" alt="S1 reference card" />
+            </div>
+            <ul></ul>
+          </div>
+          <a href="#compare" class="line">Compare all models</a>
+        </div>
+        <div id="compare">
+          <table>
+            <caption>
+              S1 specifications
+            </caption>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">S1</th>
+                <th scope="col">S1 Pro</th>
+                <th scope="col">S1 Max</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p>
+            Concept specifications by Sayanka Kalita. All figures are fictional.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer id="about">
+      <div>
+        <h2>Sayanka Chipset<br />by Sayanka Kalita.</h2>
+        <p>
+          A fictional GPU company, built for the fun of imagining what our next
+          graphics card might do. No hardware is for sale.
+        </p>
+      </div>
+      <div class="links">
+        <button id="copy">Copy URL</button><a href="#intro">Back to top</a>
+      </div>
+      <div class="endmark" aria-hidden="true">Sayanka</div>
+    </footer>
+    <dialog
+      id="modal"
+      aria-label="S1 interactive experience"
+      data-lenis-prevent
+    >
+      <div class="filmPhoto"></div>
+      <div class="viewport"></div>
+      <span class="corner">Sayanka S1</span
+      ><button class="close">Close <b>×</b></button>
+      <div class="inspect">
+        <p>Drag to rotate</p>
+        <div class="switch">
+          <button id="explode" aria-pressed="false">Separate layers</button
+          ><button id="reset">Reset view</button>
+        </div>
+      </div>
+      <div class="film">
+        <h2></h2>
+        <div>
+          <button id="pause">Pause</button
+          ><input
+            type="range"
+            id="seek"
+            min="0"
+            max="16"
+            step=".01"
+            value="0"
+            aria-label="Film position"
+          /><span>0:16</span>
+        </div>
+      </div>
+    </dialog>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
