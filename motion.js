@@ -1,0 +1,237 @@
+// Time-based sequences finish independently of the wheel that exposed a scene.
+const easeOut = "cubic-bezier(.19,.8,.22,1)";
+const clip = ["inset(0% 0% 100% 0%)", "inset(-12% -6% -14% -6%)"];
+const effects = new WeakMap();
+const live = new Set();
+const quiet = () => document.body.classList.contains("quiet");
+
+export function stopMotion() {
+  for (const anim of live) anim.cancel();
+  live.clear();
+}
+function tween(node, frames, ms = 740, delay = 0, easing = easeOut) {
+  if (!node || quiet()) return;
+  effects.get(node)?.cancel();
+  const anim = node.animate(frames, {
+    duration: ms,
+    delay,
+    easing,
+    fill: "backwards",
+  });
+  effects.set(node, anim);
+  live.add(anim);
+  anim.onfinish = anim.oncancel = () => live.delete(anim);
+}
+function rise(node, delay = 0) {
+  tween(
+    node,
+    { opacity: [0, 1], translate: ["0 15px", "0 0"], clipPath: clip },
+    720,
+    delay,
+  );
+}
+// Preserve spaces, explicit line breaks, superscripts, and the accessible name.
+function tokens(node, letters = false) {
+  if (!node) return [];
+  if (!node.querySelector(".piece")) {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const text = [];
+    while (walker.nextNode()) text.push(walker.currentNode);
+    for (const child of text) {
+      const fragment = document.createDocumentFragment();
+      const parts = letters ? [...child.data] : child.data.split(/(\s+)/);
+      for (const part of parts) {
+        if (!part.trim()) {
+          fragment.append(part);
+          continue;
+        }
+        const span = document.createElement("span");
+        span.className = "piece";
+        span.textContent = part;
+        fragment.append(span);
+      }
+      child.replaceWith(fragment);
+    }
+  }
+  return [...node.querySelectorAll(".piece")];
+}
+export function words(node, delay = 0, title = false) {
+  if (quiet()) return;
+  const list = tokens(node);
+  const gap = Math.min(title ? 75 : 28, 375 / list.length);
+  list.forEach((word, i) => {
+    tween(
+      word,
+      {
+        opacity: [0, 1],
+        clipPath: clip,
+        translate: [title ? "0 .55em" : "0 .36em", "0 0"],
+        rotate: [title ? "2deg" : "0deg", "0deg"],
+      },
+      title ? 670 : 540,
+      delay + gap * i,
+    );
+  });
+}
+function mark(node, delay = 0) {
+  const glyphs = tokens(node, true);
+  glyphs.forEach((glyph, i) => {
+    tween(
+      glyph,
+      [
+        {
+          opacity: 0,
+          clipPath: "inset(100% 0 0 0)",
+          translate: "0 .38em",
+          rotate: "4deg",
+        },
+        {
+          opacity: 1,
+          clipPath: "inset(-12% -6% -12% -6%)",
+          translate: "0 -.02em",
+          rotate: "0deg",
+          offset: 0.77,
+        },
+        {
+          opacity: 1,
+          clipPath: "inset(-12% -6% -12% -6%)",
+          translate: "0 0",
+          rotate: "0deg",
+        },
+      ],
+      810,
+      delay + 55 * i,
+    );
+  });
+}
+function line(node, delay = 0) {
+  tween(
+    node,
+    { clipPath: ["inset(-8% 100% -8% -10%)", "inset(-8% -10% -8% -10%)"] },
+    740,
+    delay,
+  );
+}
+function trace(node, delay = 0) {
+  for (const part of node.querySelectorAll("path, circle, rect, polyline")) {
+    part.setAttribute("pathLength", "1");
+    tween(
+      part,
+      { strokeDasharray: ["1 1", "1 1"], strokeDashoffset: [1, 0] },
+      850,
+      delay,
+    );
+  }
+}
+export function intro() {
+  if (quiet()) return;
+  const el = (s) => document.querySelector(s);
+  mark(el("h1"), 70);
+  line(el(".headline p"), 230);
+  tween(el("aside"), { opacity: [0, 1], clipPath: clip }, 740, 205);
+  words(el("aside p"), 330, true);
+  line(el("aside div"), 510);
+  words(el(".lead"), 365);
+  rise(el(".play"), 550);
+  rise(el(".hero .scroll"), 660);
+}
+export function panelBuild(el) {
+  words(el.querySelector("h3"));
+  words(el.querySelector("p"), 95);
+  words(el.querySelector("h2"), 185, true);
+  tween(el.querySelector(".symbol"), { opacity: [0, 1], scale: [0.5, 1] }, 600);
+  trace(el, 125);
+}
+export function createSequences() {
+  const fired = new Set();
+  const el = (s) => document.querySelector(s);
+  function scene(name, inside, away, build) {
+    if (away) fired.delete(name);
+    if (!inside || fired.has(name)) return;
+    fired.add(name);
+    if (!quiet()) build();
+  }
+  function update(t) {
+    scene("inside", t > 0.61 && t <= 2.24, t < 0.22 || t > 2.65, () => {
+      words(el(".first h2"), 0, true);
+      words(el(".first p"), 80);
+    });
+    scene("hand", t > 2.4 && t < 3.86, t < 1.95 || t > 4.05, () => {
+      tween(el(".hand"), { translate: ["-50% 85%", "-50% 0%"] }, 770);
+      words(el(".hand-title h2"), 0, true);
+      line(el(".hand-title p"), 225);
+      rise(el(".hint"), 310);
+      words(el(".joke"), 320);
+    });
+    scene("separate", t > 3.97 && t <= 5.36, t < 3.6 || t > 5.68, () => {
+      words(el(".second h2"), 0, true);
+      words(el(".second p"), 110);
+      line(el(".second .line"), 340);
+      const guide = el(".register");
+      tween(guide, { clipPath: ["inset(48% 48%)", "inset(-5% -5%)"] }, 810);
+      tween(
+        guide.firstElementChild,
+        { scale: [0.15, 1], rotate: ["-95deg", "0deg"] },
+        1090,
+        80,
+      );
+      trace(guide, 180);
+    });
+    scene("gallery", t > 5.52 && t < 8.44, t < 5.32 || t > 8.87, () => {
+      words(el(".galleryTitle h2"), 0, true);
+      words(el(".galleryTitle p"), 90, true);
+      rise(el(".caption"), 230);
+      tween(el(".frame"), { clipPath: clip }, 920);
+      el(".rail")
+        .querySelectorAll("button")
+        .forEach((b, i) => rise(b, 95 + i * 48));
+    });
+    scene("board", t > 8.95 && t < 9.85, t < 8.64 || t > 10.13, () =>
+      panelBuild(el(".intro-panel")),
+    );
+    scene("heat", t >= 9.85 && t < 12, t < 9.67 || t > 12.2, () => {
+      panelBuild(el(".heat-panel"));
+      rise(el(".readout"), 175);
+      tween(
+        el(".gauge"),
+        { clipPath: ["inset(100% -10% -10%)", "inset(-10% -10% -10%)"] },
+        740,
+      );
+    });
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const section = entry.target;
+        if (!entry.isIntersecting) {
+          fired.delete(section);
+          continue;
+        }
+        scene(section, true, false, () => {
+          words(section.querySelector("h2"), 0, true);
+          section
+            .querySelectorAll("p")
+            .forEach((p, i) => words(p, 100 + i * 55));
+          section
+            .querySelectorAll(".switch,.line,.links,.cells,.orbit")
+            .forEach((n, i) => rise(n, 180 + i * 75));
+          if (section.matches("article"))
+            tween(section, { opacity: [0.15, 1], clipPath: clip }, 710);
+          if (section.matches("footer"))
+            mark(section.querySelector(".endmark"), 165);
+          if (section.matches("#compare")) {
+            rise(section.querySelector("caption"));
+            section
+              .querySelectorAll("tr")
+              .forEach((row, i) => line(row, 90 + i * 62));
+          }
+        });
+      }
+    },
+    { rootMargin: "0px 0px -9% 0px", threshold: 0 },
+  );
+  document
+    .querySelectorAll(".macro,.facts article,.picker,#compare,footer")
+    .forEach((node) => observer.observe(node));
+  return update;
+}

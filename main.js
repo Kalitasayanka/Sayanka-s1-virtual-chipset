@@ -1,10 +1,12 @@
+import { createDeck, bindGallery } from "./gallery.js";
+import { createSequences, intro, stopMotion, words } from "./motion.js";
+import "./motion.css";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 
 const $ = (s) => document.querySelector(s);
 const all = (s) => Array.from(document.querySelectorAll(s));
-// The page uses scroll input to turn the physical model. Automatic effects
-// follow the OS preference. Visitors can also turn off scroll motion here.
+// Skip the loader on reduced-motion systems. The footer toggles all effects.
 const avoidAutoplay = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let reduced = false;
 try {
@@ -27,6 +29,7 @@ function syncMotion() {
 motionButton.onclick = () => {
   reduced = !reduced;
   syncMotion();
+  if (reduced) stopMotion();
   try {
     localStorage.setItem("sayanka-motion", reduced ? "reduced" : "smooth");
   } catch {}
@@ -43,6 +46,7 @@ function ease(t, from, to) {
 }
 const mix = (a, b, t) => a + (b - a) * t;
 function menu(show) {
+  if (show) deck.cancel();
   document.body.classList.toggle("open", show);
   $(".menu").textContent = show ? "Close" : "Menu";
   $(".menu").setAttribute("aria-expanded", show);
@@ -64,6 +68,7 @@ all('a[href^="#"]').forEach(
   (a) =>
     (a.onclick = (e) => {
       e.preventDefault();
+      deck.cancel();
       menu(false);
       history.pushState(null, "", a.hash);
       scroll.scrollTo($(a.hash), {
@@ -89,8 +94,7 @@ const captions = [
   "Preview how glass bends light as you shape it.",
   "From the drawing board to the workbench.",
 ];
-const galleryStart = 6.25,
-  step = 0.51;
+
 function select(group, index) {
   group.forEach((b, i) => b.setAttribute("aria-pressed", i === index));
 }
@@ -104,7 +108,7 @@ const slides = artwork.map((label, i) => {
   art.dataset.art = i;
   reel.append(art);
   rail.append(b);
-  b.onclick = () => jump(galleryStart + i * step);
+  b.onclick = () => deck.go(i);
   return b;
 });
 $("#load").oninput = (e) => {
@@ -140,6 +144,8 @@ function product(index) {
   if (model !== index) {
     model = index;
     changeTime = performance.now();
+    words($(".details h3"), 0, true);
+    words($(".details p"), 60);
     if (!reduced)
       for (const item of [$(".details>div"), $(".details ul")])
         item.animate(
@@ -192,6 +198,7 @@ function separate(active) {
   $("#explode").textContent = active ? "Reassemble" : "Separate layers";
 }
 function openViewer(play) {
+  deck.cancel();
   film = play;
   elapsed = 0;
   paused = false;
@@ -331,10 +338,7 @@ let width,
   win,
   tile,
   deviceSize;
-let lastMove = -1000,
-  restPosition = 0,
-  requestedSlide = 0,
-  stable = true;
+let launchTime = -Infinity;
 let px = 0,
   py = 0,
   ax = 0,
@@ -342,7 +346,6 @@ let px = 0,
   glow = 0,
   touch = false,
   active = -1,
-  slideFrame = -1,
   dirty = true,
   t = 0;
 const opacity = (el, n) => {
@@ -382,6 +385,28 @@ function measure() {
   if (!small && document.body.classList.contains("open")) menu(false);
   dirty = true;
 }
+const sequence = createSequences();
+const deck = createDeck({
+  count: slides.length,
+  reduced: () => reduced,
+  movePage: (units, ms, onComplete) =>
+    scroll.scrollTo(units * height, {
+      immediate: reduced,
+      duration: ms / 1000,
+      easing: smooth,
+      onComplete,
+    }),
+  select(i, moving) {
+    select(slides, i);
+    $(".caption").textContent = captions[i];
+    if (moving) words($(".caption"), 190);
+  },
+});
+bindGallery(deck, {
+  scroll,
+  height: () => height,
+  blocked: () => modal.open || document.body.classList.contains("open"),
+});
 measure();
 addEventListener("resize", measure);
 document.fonts.ready.then(measure);
@@ -414,18 +439,12 @@ function moveLens(e) {
 }
 macro.addEventListener("pointermove", moveLens);
 macro.addEventListener("pointerdown", moveLens);
-$(".next").onclick = () =>
-  jump(
-    Math.min(
-      9.38,
-      galleryStart + step * (slideFrame + 1) + (slideFrame === 4 ? 0.65 : 0),
-    ),
-  );
+$(".next").onclick = () => deck.step(1, performance.now());
 function fadeSection(el, n, exit = 0) {
   opacity(el, n);
   if (!reduced)
     el.style.transform =
-      "translate3d(0," + (1 - n - 2 * exit) * 0.06 * height + "px,0)";
+      "translate3d(0," + (1 - n - 2 * exit) * 0.027 * height + "px,0)";
 }
 function drawGallery() {
   const start = ease(t, 5.46, 6.12),
@@ -433,42 +452,24 @@ function drawGallery() {
   opacity(gallery, start * (1 - zoom));
   interactive(gallery, t > 6 && t < 8.55);
   if (t < 5.46 || t > 9.16) return;
-  const slide = clamp((t - galleryStart) / (4 * step)) * 4;
-  const i = Math.round(slide);
-  if (i !== slideFrame) {
-    slideFrame = i;
-    select(slides, i);
-    $(".caption").textContent = captions[i];
-    if (!reduced)
-      $(".caption").animate([{ opacity: 0.05 }, { opacity: 1 }], {
-        duration: 480,
-      });
-  }
-  if (requestedSlide !== slide) {
-    restPosition = clamp((restPosition + (slide - requestedSlide)) / 4) * 4;
-    requestedSlide = slide;
-    if (
-      Math.abs(requestedSlide - restPosition) > 0.53 ||
-      slide === 0 ||
-      slide === 4
-    )
-      restPosition = slide;
-    lastMove = performance.now();
-    stable = false;
-  }
-  paintStrip(stable ? i : restPosition);
+  deck.sync(t, performance.now());
+  paintStrip(deck.position);
   const frameScale = reduced ? 1 : mix(0.43, 1, start);
   windowBox.style.transform = frame.style.transform =
     "scale(" + frameScale + ")";
-  opacity(rail, ease(t, 5.93, 6.29) * (1 - ease(t, 8.15, 8.53)));
+  opacity(rail, ease(t, 5.93, 6.23) * (1 - ease(t, 8.31, 8.53)));
   opacity(frame, 1 - ease(t, 8.28, 8.52));
-  opacity($(".galleryTitle"), 1 - ease(t, 8.16, 8.56));
+  opacity($(".galleryTitle"), 1 - ease(t, 8.31, 8.56));
 }
 function paintStrip(slide) {
   // Spread thumbnails on either side of the magnified center frame.
   const gutter = (win - tile) * 0.5;
   slides.forEach((button, i) => {
     const distance = i - slide;
+    const depth = Math.min(Math.abs(distance), 1);
+    reel.children[i].style.scale = reduced
+      ? "1"
+      : String(1 + Math.sin(depth * Math.PI) * 0.044);
     const shift = Math.max(-1, Math.min(1, distance)) * gutter;
     button.style.transform = "translateX(" + shift + "px)";
     button.tabIndex = Math.abs(distance) < 0.5 ? -1 : 0;
@@ -481,7 +482,7 @@ function paintStrip(slide) {
 }
 function drawBench() {
   const zoom = ease(t, 8.37, 9.14),
-    heat = ease(t, 9.69, 10.25);
+    heat = Number(t >= 9.85);
   opacity(bench, ease(t, 8.32, 8.56));
   interactive(bench, t > 9);
   if (t < 8.32) return;
@@ -495,7 +496,7 @@ function drawBench() {
     panel.style.transform = small
       ? "translateY(" + (1 - show) * 50 + "%)"
       : "translateX(" + (show - 1) * 45 + "%)";
-  const thermal = t >= 10.035;
+  const thermal = Boolean(heat);
   if (thermal !== panel.classList.contains("thermal")) {
     panel.classList.toggle("thermal", thermal);
     const incoming = thermal ? heatPanel : firstPanel;
@@ -522,8 +523,8 @@ function update() {
     [photo, t < 0.94],
     [gallery, t > 5.44 && t < 9.2],
     [bench, t > 8.28],
-    [hand, t > 2.3 && t < 4.1],
-    [infrared, t > 9.77],
+    [hand, t > 2.1 && t < 4.2],
+    [infrared, t > 9.03],
     [contact, t < 0.54],
     [hero, t < 0.53],
     [stage, t < 6],
@@ -552,6 +553,9 @@ function update() {
         : l.removeAttribute("aria-current"),
     );
   }
+  hand.classList.toggle("illuminated", t > 2.25 && t < 4.02);
+  infrared.classList.toggle("illuminated", t > 9.45 && t < 12.2);
+  sequence(t);
   if (t > 12.25) return;
   const out = ease(t, 0.015, 0.49),
     peel = ease(t, 0.19, 0.92);
@@ -579,35 +583,35 @@ function update() {
     photo.style.transform = "scale(" + (1 + 0.085 * peel) + ")";
   }
   opacity($(".ambience"), ease(t, 0.92, 2.78));
-  const a = ease(t, 0.56, 0.89),
-    b = ease(t, 2.05, 2.48),
-    c = ease(t, 2.24, 2.68),
-    d = ease(t, 3.56, 3.99),
-    e = ease(t, 3.93, 4.35),
-    f = ease(t, 5.03, 5.61);
+  const a = Number(t > 0.61),
+    b = Number(t > 2.24),
+    e = Number(t > 3.97),
+    f = Number(t > 5.36);
   fadeSection(one, a * (1 - b), b);
   fadeSection(two, e * (1 - f), f);
   interactive(two, e * (1 - f) > 0.6);
-  opacity(hand, c * (1 - d));
+  opacity(hand, Number(t > 2.4 && t < 3.86));
   touchArea.style.pointerEvents = t > 2.66 && t < 3.85 ? "auto" : "none";
   touchArea.inert = !(t > 2.66 && t < 3.85);
-  if (!reduced) {
-    $(".hand").style.transform = "translateY(" + (1 - c + d) * 88 + "%)";
-    headline.style.transform = "translateY(" + (1 - c - d) * 26 + "%)";
-  }
+
   opacity(guide, e * (1 - f) * 0.73);
   opacity(stage, 1 - ease(t, 5.5, 5.91));
   drawGallery();
   drawBench();
 }
-function drawStory() {
+function drawStory(now) {
   moveChip(stage);
   const lift = ease(t, 0.04, 1.28);
   const turn = ease(t, 1.16, 2.59);
   const rest = ease(t, 1.98, 2.65);
   const expand = ease(t, 3.67, 4.49);
   const leave = ease(t, 5.05, 5.99);
-  const split = expand * (1 - leave);
+  const landing = reduced
+    ? 0
+    : (1 - ease(now - launchTime, 50, 1390)) * (1 - lift);
+  const seconds = now * (avoidAutoplay ? 0.00054 : 0.001);
+  const float = reduced ? 0 : Math.sin(seconds * 1.36);
+  const split = expand * (1 - leave) + landing * 0.69;
   const move = reduced ? 0 : 1;
   const raised = small
     ? Math.min(width * 0.53, height * 0.32)
@@ -632,14 +636,17 @@ function drawStory() {
         0.85 * Math.sin(turn * Math.PI) -
         0.14 * track +
         ay * 0.35 * tilt) -
-    1.02 * split;
+    1.02 * split +
+    0.036 * float * (tilt + track + split);
   const y =
     move *
       (turn * Math.PI * 2 +
         0.44 * tilt +
         ax * 0.41 * tilt +
         glow * track * Math.PI * 2) +
-    split * 0.07;
+    split * 0.07 +
+    0.066 * float * tilt +
+    landing * 0.32;
   const z =
     mix(0.082, 0.19, tilt) - track * 0.079 + split * 0.48 + move * leave * 0.78;
   const shiftX = -ax * 10 * (1 - lift) * move,
@@ -651,7 +658,18 @@ function drawStory() {
     contact.style.translate =
       "calc(-50% + " + shiftX + "px) calc(-50% + " + (offsetY + shiftY) + "px)";
   }
-  chip.draw({ x, y, z, split, scale: (pixels / size) * 2.18, size });
+  const phase = seconds * 0.7854;
+  chip.draw({
+    x,
+    y,
+    z,
+    split,
+    scale: (pixels / size) * 2.18,
+    size,
+    light: reduced ? 0 : track * (0.55 + 0.8 * glow),
+    phase: track > 0 ? phase : 0,
+    landing,
+  });
 }
 function render(now) {
   requestAnimationFrame(render);
@@ -660,22 +678,7 @@ function render(now) {
   scroll.raf(now);
   const redraw = dirty || Math.abs(scrollY - height * t) > 0.15;
   if (redraw) update();
-  if (!stable && t >= 6 && t < 8.45 && now - lastMove <= 155) {
-    restPosition = mix(
-      restPosition,
-      requestedSlide,
-      reduced ? 1 : 1 - Math.exp(-dt * 12),
-    );
-    paintStrip(restPosition);
-  } else if (!redraw && !stable && t >= 6 && t < 8.45 && now - lastMove > 155) {
-    restPosition = mix(
-      restPosition,
-      slideFrame,
-      reduced ? 1 : 1 - Math.exp(-dt * 9.75),
-    );
-    stable = Math.abs(restPosition - slideFrame) < 0.0004;
-    paintStrip(stable ? slideFrame : restPosition);
-  }
+  if (deck.tick(now)) paintStrip(deck.position);
   const smoothStep = reduced ? 1 : 1 - Math.exp(-dt * 8.3);
   if (modal.open) {
     if (film) playFilm(dt);
@@ -697,12 +700,15 @@ function render(now) {
   ax = mix(ax, px, smoothStep);
   ay = mix(ay, py, smoothStep);
   glow = mix(glow, lit, 1 - Math.exp(-dt * 5));
-  if (t <= 6 && (redraw || !still)) drawStory();
+  const breathing =
+    !reduced && ((t > 0.25 && t < 5.93) || now - launchTime < 1500);
+  if (t <= 6 && (redraw || !still || breathing)) drawStory(now);
   if (
     scrollY > productOffset - height &&
     scrollY < productOffset + 1.15 * height
   ) {
-    if (!redraw && still && now - changeTime > 1160) return;
+    if (!redraw && still && reduced) return;
+    const drift = reduced ? 0 : Math.sin(now * 0.0011) * 0.075;
     moveChip(device);
     const transition = reduced ? 1 : ease(now - changeTime, 0, 1.12e3);
     const spin = transition * Math.PI * 2;
@@ -711,8 +717,8 @@ function render(now) {
       : ease(scrollY, productOffset - height * 0.85, productOffset);
     chip.draw({
       size: deviceSize,
-      x: -0.54 + ay * 0.21,
-      y: 0.28 + ax * 0.37 + spin + (1 - arrival) * 1.4,
+      x: -0.54 + ay * 0.21 + drift * 0.5,
+      y: 0.28 + ax * 0.37 + drift + spin + (1 - arrival) * 1.4,
       z: 0.32,
       split: 0.33 * Math.sin(transition * Math.PI),
       scale: 1.01 + 0.05 * model,
@@ -738,28 +744,9 @@ function ready() {
   setTimeout(
     () => {
       document.body.classList.remove("loading");
-      if (!reduced && !avoidAutoplay && scrollY < 20) {
-        [
-          $("h1"),
-          $(".headline p"),
-          $("aside"),
-          $(".lead"),
-          $(".play"),
-          $(".scroll"),
-        ].forEach((el, i) => {
-          el.animate(
-            [
-              { opacity: 0, translate: "0 20px" },
-              { opacity: 1, translate: "0 0" },
-            ],
-            {
-              duration: 810,
-              delay: i * 63,
-              fill: "backwards",
-              easing: "cubic-bezier(.19,.8,.25,1)",
-            },
-          );
-        });
+      if (!reduced && scrollY < 20) {
+        launchTime = performance.now();
+        intro();
       }
     },
     reduced || avoidAutoplay

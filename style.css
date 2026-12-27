@@ -1784,9 +1784,10 @@ footer h2 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *:after,
-  *:before {
+  .draft,
+  .cells:before,
+  .orbit:before,
+  .orbit:after {
     animation: none !important;
   }
 }

@@ -44,7 +44,7 @@
           <div class="hero">
             <div class="headline">
               <p>Made for AI. Built for graphics.</p>
-              <h1>Sayanka</h1>
+              <h1 aria-label="Sayanka">Sayanka</h1>
             </div>
             <aside>
               <p>
@@ -72,6 +72,7 @@
           </div>
           <div class="contact"></div>
           <div class="hand-scene">
+            <div class="pool" aria-hidden="true"></div>
             <div class="hand-title">
               <h2>Powered by AI<sup>*</sup></h2>
               <p>Sayanka S1</p>
@@ -87,7 +88,20 @@
               aria-pressed="false"
             ></button>
           </div>
-          <div class="register"><div></div></div>
+          <div class="register" aria-hidden="true">
+            <div></div>
+            <svg
+              viewBox="0 0 100 100"
+              fill="none"
+              stroke="currentColor"
+              stroke-width=".24"
+            >
+              <path d="M0 9V0H9 M91 0h9v9 M100 91v9H91 M9 100H0v-9" />
+              <path
+                d="M47 0h6M50 0v6 M0 50h6 M100 50h-6 M50 100v-6 M47 100h6"
+              />
+            </svg>
+          </div>
           <div id="scene" aria-hidden="true"></div>
           <div class="chapter first">
             <h2>Inside<br />the S1.</h2>
@@ -114,7 +128,7 @@
             <div class="rail"></div>
             <div class="window"><div class="reel"></div></div>
             <div class="frame"></div>
-            <p class="caption"></p>
+            <p class="caption" aria-live="polite" aria-atomic="true"></p>
             <button class="next scroll"><i></i> Scroll to continue</button>
           </div>
           <div class="bench">
@@ -122,6 +136,7 @@
             <div class="infrared">
               <div class="workshop"></div>
               <div class="heat"></div>
+              <div class="spectrum" aria-hidden="true"></div>
             </div>
             <div class="panel">
               <div class="slide intro-panel">

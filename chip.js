@@ -26,6 +26,9 @@ export function createChip(host, onTexture) {
   light(0xffeedc, 2.7, 5, 3, 4);
   light(0xffbb78, 3, -3, -1, 0);
   light(0xffe6b7, 2.6, 1, 2, -4);
+  // The same rotating light used on the hand also reflects off the lid.
+  const rim = new T.DirectionalLight(0xfa3790, 0);
+  scene.add(rim);
   const metal = (color, shine = 54, specular = 0x939bad) =>
     new T.MeshPhongMaterial({ color, shininess: shine, specular });
   const silver = metal(0xb7b5b2),
@@ -179,8 +182,31 @@ export function createChip(host, onTexture) {
   const same = (a, b) => Math.abs(a - b) < 0.0001;
   return {
     element: canvas,
-    draw({ x, y, z, split, scale, size, model = 0 }) {
-      const values = [x, y, z, split, scale, size, model, texture.version];
+    draw({
+      x,
+      y,
+      z,
+      split,
+      scale,
+      size,
+      model = 0,
+      light = 0,
+      phase = 0,
+      landing = 0,
+    }) {
+      const values = [
+        x,
+        y,
+        z,
+        split,
+        scale,
+        size,
+        model,
+        light,
+        phase,
+        landing,
+        texture.version,
+      ];
       if (previous && previous.every((n, i) => same(n, values[i]))) return;
       previous = values;
       if (lastSize !== size) {
@@ -192,12 +218,17 @@ export function createChip(host, onTexture) {
         lid.material.color.setHex(finishes[model]);
         silver.color.setHex([0xbbbab6, 0x849ab9, 0xe3b783][model]);
       }
+      rim.intensity = 2.6 * light;
+      if (light) {
+        rim.color.setHSL((0.88 + Math.sin(phase) * 0.205) % 1, 0.97, 0.58);
+        rim.position.set(3 * Math.cos(phase), 3 * Math.sin(phase), 3);
+      }
       const closed = split < 0.003 && Math.cos(x) * Math.cos(y) > 0.25;
       contacts.visible = !closed;
       pcb.visible = !closed;
       chip.rotation.set(x, y, z, "XYZ");
       chip.scale.setScalar(scale);
-      top.position.z = split * 0.84;
+      top.position.z = split * (0.84 + 0.25 * landing);
       core.position.z = split * 0.215;
       pcb.position.z = -split * 0.32;
       contacts.position.z = -split * 0.84;
