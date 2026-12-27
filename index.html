@@ -65,10 +65,6 @@
             <button class="scroll" aria-label="Scroll to continue">
               <i></i> Scroll to continue
             </button>
-            <button class="play" aria-label="Play S1 launch film">
-              <img src="/bench.webp" alt="" /><strong>Sayanka</strong
-              ><span>Play</span>
-            </button>
           </div>
           <div class="contact"></div>
           <div class="hand-scene">
@@ -164,29 +160,12 @@
                 ></span>
                 <h3>Under load</h3>
                 <p>
-                  Both fans push air through the cooling fins. Move the slider
-                  to see where the card heats up as the workload grows.
+                  Two fans push air through the cooling fins. The glow in this
+                  simulated thermal view shows where heat builds up on the card.
                 </p>
                 <h2>Thermal <br />control</h2>
               </div>
               <div class="pips"><i></i><i></i></div>
-            </div>
-            <div class="gauge">
-              <div class="ticks">
-                <span>Render</span><span>Gaming</span><span>Idle</span>
-              </div>
-              <input
-                type="range"
-                aria-label="GPU load"
-                id="load"
-                min="0"
-                max="100"
-                value="65"
-              />
-            </div>
-            <div class="readout">
-              Simulated thermal view<br />GPU load
-              <output for="load">65%</output>
             </div>
           </div>
         </div>
@@ -274,8 +253,8 @@
         </p>
       </div>
       <div class="links">
-        <button id="motion">Reduce motion</button
-        ><button id="copy">Copy URL</button><a href="#intro">Back to top</a>
+        <button id="copy">Copy URL</button>
+        <a href="#intro">Back to top</a>
       </div>
       <div class="endmark" aria-hidden="true">Sayanka</div>
     </footer>
@@ -284,7 +263,6 @@
       aria-label="S1 interactive experience"
       data-lenis-prevent
     >
-      <div class="filmPhoto"></div>
       <div class="viewport"></div>
       <span class="corner">Sayanka S1</span
       ><button class="close">Close <b>×</b></button>
@@ -293,21 +271,6 @@
         <div class="switch">
           <button id="explode" aria-pressed="false">Separate layers</button
           ><button id="reset">Reset view</button>
-        </div>
-      </div>
-      <div class="film">
-        <h2></h2>
-        <div>
-          <button id="pause">Pause</button
-          ><input
-            type="range"
-            id="seek"
-            min="0"
-            max="16"
-            step=".01"
-            value="0"
-            aria-label="Film position"
-          /><span>0:16</span>
         </div>
       </div>
     </dialog>

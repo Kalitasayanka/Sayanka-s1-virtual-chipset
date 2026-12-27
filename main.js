@@ -1,12 +1,12 @@
 import { createDeck, bindGallery } from "./gallery.js";
-import { createSequences, intro, stopMotion, words } from "./motion.js";
+import { createSequences, intro, words } from "./motion.js";
 import "./motion.css";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 
 const $ = (s) => document.querySelector(s);
 const all = (s) => Array.from(document.querySelectorAll(s));
-// Skip the loader on reduced-motion systems. The footer toggles all effects.
+// Keep the motion preference previously saved by returning visitors.
 const avoidAutoplay = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let reduced = false;
 try {
@@ -19,23 +19,7 @@ const scroll = new Lenis({
   lerp: 0.082,
   wheelMultiplier: 0.92,
 });
-const motionButton = $("#motion");
-function syncMotion() {
-  document.body.classList.toggle("quiet", reduced);
-  motionButton.textContent = reduced ? "Enable motion" : "Reduce motion";
-  scroll.options.smoothWheel = !reduced;
-  scroll.options.smoothKeyboard = !reduced;
-}
-motionButton.onclick = () => {
-  reduced = !reduced;
-  syncMotion();
-  if (reduced) stopMotion();
-  try {
-    localStorage.setItem("sayanka-motion", reduced ? "reduced" : "smooth");
-  } catch {}
-  dirty = true;
-};
-syncMotion();
+document.body.classList.toggle("quiet", reduced);
 const modal = $("#modal"),
   stage = $("#scene"),
   viewport = $(".viewport");
@@ -56,7 +40,7 @@ $(".menu").onclick = () => menu(!document.body.classList.contains("open"));
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.body.classList.contains("open"))
     menu(false);
-  if (modal.open && !film && e.key.startsWith("Arrow")) {
+  if (modal.open && e.key.startsWith("Arrow")) {
     e.preventDefault();
     if (e.key === "ArrowRight") target.y += 0.22;
     if (e.key === "ArrowLeft") target.y -= 0.22;
@@ -111,10 +95,6 @@ const slides = artwork.map((label, i) => {
   b.onclick = () => deck.go(i);
   return b;
 });
-$("#load").oninput = (e) => {
-  $(".infrared").style.setProperty("--power", e.target.value / 100);
-  $("output").textContent = e.target.value + "%";
-};
 let model = 0,
   changeTime = -2000;
 const products = all(".picker button");
@@ -182,9 +162,6 @@ $("#copy").onclick = async () => {
 };
 
 let chip,
-  film = false,
-  paused = false,
-  elapsed = 0,
   last = 0,
   drag = null;
 const target = { x: -0.42, y: 0.33, z: 0.18, split: 0 };
@@ -197,28 +174,19 @@ function separate(active) {
   $("#explode").setAttribute("aria-pressed", active);
   $("#explode").textContent = active ? "Reassemble" : "Separate layers";
 }
-function openViewer(play) {
+function openViewer() {
   deck.cancel();
-  film = play;
-  elapsed = 0;
-  paused = false;
   separate(false);
   Object.assign(pose, target);
-  modal.classList.toggle("playing", film);
   modal.showModal();
   scroll.stop();
   if (chip) viewport.append(chip.element);
-  $("#pause").textContent = "Pause";
   $(".close").focus();
 }
-all("[data-view]").forEach(
-  (button) => (button.onclick = () => openViewer(false)),
-);
-$(".play").onclick = () => openViewer(true);
+all("[data-view]").forEach((button) => (button.onclick = openViewer));
 $(".close").onclick = () => modal.close();
 modal.onclose = () => {
   if (chip) moveChip(scrollY > productOffset - height ? device : stage);
-  viewport.style.opacity = "";
   scroll.start();
   drag = null;
   dirty = true;
@@ -235,62 +203,6 @@ viewport.onpointermove = (e) => {
   target.y = drag[3] + (e.clientX - drag[0]) * 0.009;
   target.x = drag[2] + (e.clientY - drag[1]) * 0.009;
 };
-$("#pause").onclick = () => {
-  if (elapsed >= 16) elapsed = 0;
-  paused = !paused;
-  $("#pause").textContent = paused ? "Play" : "Pause";
-};
-$("#seek").oninput = (e) => (elapsed = +e.target.value);
-const filmTitles = [
-  "Meet S1",
-  "Inside the die",
-  "Built for graphics",
-  "Sayanka",
-];
-const filmImages = ["board", "", "", "bench"];
-let cut = -1;
-function playFilm(dt) {
-  if (!paused) elapsed = Math.min(16, elapsed + dt);
-  if (elapsed === 16) {
-    paused = true;
-    $("#pause").textContent = "Replay";
-  }
-  $("#seek").value = elapsed;
-  const i = Math.min(3, Math.floor(elapsed / 4));
-  const t = (elapsed - i * 4) / 4;
-  if (cut !== i) {
-    cut = i;
-    $(".film h2").textContent = filmTitles[i];
-    $(".filmPhoto").style.backgroundImage = filmImages[i]
-      ? "url(/" + filmImages[i] + ".webp)"
-      : "none";
-    $(".filmPhoto").style.backgroundSize = "cover";
-  }
-  const fade = ease(t, 0, 0.13) * (i === 3 ? 1 : 1 - ease(t, 0.85, 1));
-  $(".filmPhoto").style.opacity = 0.8 * fade;
-  $(".filmPhoto").style.transform =
-    "scale(" + (reduced ? 1 : i === 0 ? 1 + t * 0.48 : 1.2 - 0.3 * t) + ")";
-  $(".film h2").style.opacity = fade;
-  viewport.style.opacity = i === 1 || i === 2 ? fade : 0;
-  if (chip && i === 1)
-    chip.draw({
-      size,
-      x: -1.12,
-      y: 0.08,
-      z: t * 1.2,
-      split: ease(t, 0, 0.7),
-      scale: 0.96,
-    });
-  if (chip && i === 2)
-    chip.draw({
-      size,
-      x: mix(-1.12, -0.12, t),
-      y: mix(0.08, 0.24, t),
-      z: 1.2 - t,
-      split: 1 - ease(t, 0, 0.65),
-      scale: 1 + 0.22 * t,
-    });
-}
 
 const smooth = (n) =>
   n < 0.5 ? 4 * n * n * n : 1 - Math.pow(-2 * n + 2, 3) / 2;
@@ -317,9 +229,7 @@ const gallery = $(".gallery"),
   infrared = $(".infrared"),
   panel = $(".panel");
 const heatPanel = $(".heat-panel"),
-  firstPanel = $(".intro-panel"),
-  gauge = $(".gauge"),
-  readout = $(".readout");
+  firstPanel = $(".intro-panel");
 const device = $(".device"),
   facts = $(".facts"),
   tab = $(".side"),
@@ -509,8 +419,6 @@ function drawBench() {
         { duration: 430, easing: "cubic-bezier(.18,.66,.33,1)" },
       );
   }
-  for (const el of [readout, gauge]) opacity(el, heat);
-  gauge.inert = heat < 0.65;
   opacity($(".pips i"), 1 - 0.65 * heat);
   opacity($(".pips i+i"), 0.35 + 0.65 * heat);
 }
@@ -681,8 +589,7 @@ function render(now) {
   if (deck.tick(now)) paintStrip(deck.position);
   const smoothStep = reduced ? 1 : 1 - Math.exp(-dt * 8.3);
   if (modal.open) {
-    if (film) playFilm(dt);
-    else if (chip) {
+    if (chip) {
       for (const key in pose)
         pose[key] = mix(pose[key], target[key], smoothStep);
       chip.draw({

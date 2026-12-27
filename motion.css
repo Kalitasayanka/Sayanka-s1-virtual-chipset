@@ -146,14 +146,10 @@ h1,
   }
 }
 .infrared,
-.gauge,
-.readout,
 .pips i {
   transition: opacity 0.64s ease-in-out;
 }
-.infrared,
-.gauge,
-.readout {
+.infrared {
   opacity: 0;
 }
 .chapter,

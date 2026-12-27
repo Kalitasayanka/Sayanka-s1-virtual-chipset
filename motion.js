@@ -2,13 +2,8 @@
 const easeOut = "cubic-bezier(.19,.8,.22,1)";
 const clip = ["inset(0% 0% 100% 0%)", "inset(-12% -6% -14% -6%)"];
 const effects = new WeakMap();
-const live = new Set();
 const quiet = () => document.body.classList.contains("quiet");
 
-export function stopMotion() {
-  for (const anim of live) anim.cancel();
-  live.clear();
-}
 function tween(node, frames, ms = 740, delay = 0, easing = easeOut) {
   if (!node || quiet()) return;
   effects.get(node)?.cancel();
@@ -19,8 +14,6 @@ function tween(node, frames, ms = 740, delay = 0, easing = easeOut) {
     fill: "backwards",
   });
   effects.set(node, anim);
-  live.add(anim);
-  anim.onfinish = anim.oncancel = () => live.delete(anim);
 }
 function rise(node, delay = 0) {
   tween(
@@ -132,7 +125,6 @@ export function intro() {
   words(el("aside p"), 330, true);
   line(el("aside div"), 510);
   words(el(".lead"), 365);
-  rise(el(".play"), 550);
   rise(el(".hero .scroll"), 660);
 }
 export function panelBuild(el) {
@@ -191,12 +183,6 @@ export function createSequences() {
     );
     scene("heat", t >= 9.85 && t < 12, t < 9.67 || t > 12.2, () => {
       panelBuild(el(".heat-panel"));
-      rise(el(".readout"), 175);
-      tween(
-        el(".gauge"),
-        { clipPath: ["inset(100% -10% -10%)", "inset(-10% -10% -10%)"] },
-        740,
-      );
     });
   }
   const observer = new IntersectionObserver(
