@@ -1,4 +1,5 @@
-import { createDeck, bindGallery } from "./gallery.js";
+import { createDeck, firstStop, interval } from "./gallery.js";
+import { createPager, bindPager } from "./pager.js";
 import { createSequences, intro, words } from "./motion.js";
 import "./motion.css";
 import Lenis from "lenis";
@@ -30,7 +31,7 @@ function ease(t, from, to) {
 }
 const mix = (a, b, t) => a + (b - a) * t;
 function menu(show) {
-  if (show) deck.cancel();
+  if (show) pager.cancel();
   document.body.classList.toggle("open", show);
   $(".menu").textContent = show ? "Close" : "Menu";
   $(".menu").setAttribute("aria-expanded", show);
@@ -52,7 +53,7 @@ all('a[href^="#"]').forEach(
   (a) =>
     (a.onclick = (e) => {
       e.preventDefault();
-      deck.cancel();
+      pager.cancel();
       menu(false);
       history.pushState(null, "", a.hash);
       scroll.scrollTo($(a.hash), {
@@ -62,7 +63,7 @@ all('a[href^="#"]').forEach(
       });
     }),
 );
-$(".scroll").onclick = () => jump(1.3);
+$(".scroll").onclick = () => pager.go(1);
 
 const artwork = [
   "Architecture",
@@ -92,7 +93,7 @@ const slides = artwork.map((label, i) => {
   art.dataset.art = i;
   reel.append(art);
   rail.append(b);
-  b.onclick = () => deck.go(i);
+  b.onclick = () => pager.go(4 + i);
   return b;
 });
 let model = 0,
@@ -175,7 +176,7 @@ function separate(active) {
   $("#explode").textContent = active ? "Reassemble" : "Separate layers";
 }
 function openViewer() {
-  deck.cancel();
+  pager.cancel();
   separate(false);
   Object.assign(pose, target);
   modal.showModal();
@@ -206,12 +207,6 @@ viewport.onpointermove = (e) => {
 
 const smooth = (n) =>
   n < 0.5 ? 4 * n * n * n : 1 - Math.pow(-2 * n + 2, 3) / 2;
-const jump = (t) =>
-  scroll.scrollTo(height * t, {
-    immediate: reduced,
-    duration: 1.05,
-    easing: smooth,
-  });
 const links = all("nav a");
 const hero = $(".hero"),
   photo = $(".photo"),
@@ -296,15 +291,20 @@ function measure() {
   dirty = true;
 }
 const sequence = createSequences();
+const movePageY = (y, ms, onComplete) =>
+  scroll.scrollTo(y, {
+    immediate: reduced,
+    duration: ms / 1000,
+    easing: smooth,
+    onComplete,
+  });
 const deck = createDeck({
   count: slides.length,
   reduced: () => reduced,
   movePage: (units, ms, onComplete) =>
-    scroll.scrollTo(units * height, {
-      immediate: reduced,
-      duration: ms / 1000,
-      easing: smooth,
-      onComplete,
+    movePageY(units * height, ms, () => {
+      onComplete();
+      pager.complete();
     }),
   select(i, moving) {
     select(slides, i);
@@ -312,8 +312,47 @@ const deck = createDeck({
     if (moving) words($(".caption"), 190);
   },
 });
-bindGallery(deck, {
-  scroll,
+function buildStops() {
+  const list = [
+    0,
+    1.3 * height,
+    3.15 * height,
+    4.84 * height,
+    ...slides.map((_, i) => (firstStop + i * interval) * height),
+    9.35 * height,
+    10.35 * height,
+  ];
+  for (const el of [macro, facts, $(".picker"), $("#compare")]) {
+    const top = Math.min(
+      maxScroll,
+      Math.round(el.getBoundingClientRect().top + scrollY),
+    );
+    list.push(top);
+    const overflow = el.offsetHeight - innerHeight;
+    if (overflow > 80) {
+      list.push(Math.min(maxScroll, Math.round(top + overflow)));
+    }
+  }
+  list.push(maxScroll);
+  const stops = [];
+  for (const y of list) {
+    const clamped = Math.max(0, Math.min(maxScroll, Math.round(y)));
+    if (!stops.length || clamped - stops[stops.length - 1] > 8) {
+      stops.push(clamped);
+    }
+  }
+  return stops;
+}
+const pager = createPager({
+  getStops: buildStops,
+  galleryStart: 4,
+  galleryCount: slides.length,
+  deck,
+  movePage: movePageY,
+  getY: () => scrollY,
+  height: () => height,
+});
+bindPager(pager, {
   height: () => height,
   blocked: () => modal.open || document.body.classList.contains("open"),
 });
@@ -349,7 +388,7 @@ function moveLens(e) {
 }
 macro.addEventListener("pointermove", moveLens);
 macro.addEventListener("pointerdown", moveLens);
-$(".next").onclick = () => deck.step(1, performance.now());
+$(".next").onclick = () => pager.step(1, performance.now());
 function fadeSection(el, n, exit = 0) {
   opacity(el, n);
   if (!reduced)
@@ -586,6 +625,7 @@ function render(now) {
   scroll.raf(now);
   const redraw = dirty || Math.abs(scrollY - height * t) > 0.15;
   if (redraw) update();
+  pager.tick(now);
   if (deck.tick(now)) paintStrip(deck.position);
   const smoothStep = reduced ? 1 : 1 - Math.exp(-dt * 8.3);
   if (modal.open) {
